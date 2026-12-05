@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.3.0 — persistent intelligence development build**
+**Version 0.4.0 — interactive intelligence terminal development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -93,6 +93,22 @@ Retain the chain head returned by `verify` independently, and compare it later u
 Use a trusted local directory and do not open databases from untrusted sources. The file is not encrypted; protect it and its backups using OS permissions, particularly on Windows where POSIX file modes do not enforce ACLs. Keep reports and databases out of public Git repositories. Full history verification runs before ingestion and reporting; this favors integrity checks over high-volume performance. A large database can be slow. No daemon, live monitoring, scheduling, remote access or interactive dashboard is installed by this module.
 
 The full offline suite now contains 45 tests (15 capture, 15 evidence, 15 history). It includes real temporary SQLite databases, transactional rollback, independent target histories, repeat observations, tamper detection, read-only access, export and checkpoint verification.
+
+## SIRR INTELLIGENCE TERMINAL — interactive offline dashboard
+
+Version 0.4.0 adds a portable HTML terminal generated from the verified local SQLite history. It uses no hosted server, external JavaScript libraries or additional network requests.
+
+```powershell
+python sirr_terminal.py --db history.db --output terminal.html --limit 100
+```
+
+Open the resulting local HTML file in a browser with JavaScript enabled. The terminal includes a database overview, target and severity filters, text search over observation identifiers/URLs/statuses/times/change IDs, chronological observation controls, and an inspector with regression details, the captured report and evidence digests.
+
+The database is opened read-only and fully verified before export. The snapshot contains the newest 1–500 records globally (default 100); comparisons use the previous observation of the same URL, even when it falls outside the exported window. The 8 MB serialized data limit prevents oversized exports; lower the limit when needed. Existing output files are not overwritten.
+
+The HTML uses a hash-restricted Content Security Policy, escaped JSON and text-only DOM insertion for captured content. It is not a security sandbox or an authentication mechanism. The export contains report data in plaintext: keep it private, open only trusted exports, and do not publish it with real operational data. The snapshot is not live monitoring, and its integrity status describes the database at export time. No background scheduler, live server, or automatic alerts are installed.
+
+Testing: the full suite now contains 54 local tests (45 existing plus 9 terminal tests). The generated synthetic dashboard was also exercised in headless Chromium using the generated HTML content, with working filters, search, timeline selection and inspector, no page errors and no external network requests. Direct local-file navigation was blocked by the test environment, so that launch mode was not independently tested.
 
 ## Testing
 
