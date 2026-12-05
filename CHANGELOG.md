@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+- Add read-only historical reliability analytics, explicit observation coverage and incident-span analysis with consistency checks.
+- Add multi-target deployment gates using explicit before/after evidence record IDs and configurable severity and policy requirements.
+- Add 18 offline tests (84 total passing locally), and a reproducible synthetic analytics benchmark: 5,000 records, 20 targets, median 0.6418 seconds over three local runs.
+- Preserve earlier modules and dependency boundaries; no new network operations, recurring scans or infrastructure changes.
+
 ## 0.5.0
 
 - Add opt-in single-run monitoring with authorized HTTPS target registration, persistent attempt reservations, per-target intervals and global spacing.

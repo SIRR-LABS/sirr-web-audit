@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.5.0 — controlled monitoring development build**
+**Version 0.6.0 — historical analytics and deployment assurance development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -135,6 +135,31 @@ Successful captures are stored in the existing observation history and compared 
 Sentinel adds operational tables to the local history database; those tables are not covered by the observation hash chain. Keep the database and reports private, back up the database using appropriate SQLite backup procedures, and use a trusted directory. There is no background daemon, scheduler installation, remote endpoint or recurring automation in this release. Do not enable periodic external scheduling before testing network behavior on your authorized systems and reviewing its safeguards.
 
 Sentinel exit codes: 0 = completed, not due or administrative command successful; 1 = capture failed; 2 = invalid invocation or operational error. A completed capture can include failing policy checks; inspect the returned policy and incident journal. The full suite contains 66 local tests, including 12 new scheduling, incident, timeout and failure-path tests. A live audit attempt in the development environment failed at DNS resolution; live network integration and independent security review remain outstanding.
+
+## SIRR ANALYTICS — historical reliability and deployment gates
+
+Version 0.6.0 adds read-only analytics over verified evidence history. No network expansion or new dependencies.
+
+```powershell
+python sirr_analytics.py --db history.db reliability --limit 5000
+python sirr_analytics.py --db history.db incidents
+python sirr_analytics.py --db history.db deployment --before 1 --before 2 --after 3 --after 4 --indexable --require-header content-security-policy --fail-on warning
+python benchmark_analytics.py --records 5000
+```
+
+The reliability command analyzes the newest 1–5,000 imported observations (default 1,000) and reports per-target and aggregate HTTP outcomes, unknown status counts, high/warning regression-record counts and observation coverage across policy fields. Earlier observations of the same URL are used for comparison, including those outside the selected window. The HTTP success percentage excludes unknown HTTP statuses and is a **sample proportion, not uptime**; failed captures do not produce observations. Coverage measures field presence, not security, semantic validity or indexability.
+
+The incidents command checks the Sentinel transition journal against current open incidents, reports attempted-capture counts, open incident ages and observed spans between opening and recovery attempts, including median and maximum span. These are **attempt-start intervals, not actual outage duration or MTTR**. It handles up to 100,000 events and distinguishes missing Sentinel initialization from inconsistent state. The operational tables are not cryptographically authenticated or covered by the observation hash chain. The optional `--as-of` argument supplies the reference timestamp for open ages; it does not reconstruct historical state.
+
+The deployment command compares two explicit sets of 1–100 stored record IDs each, paired by exact requested URL. It rejects duplicate targets, missing records and reversed import order. A missing baseline/candidate, failed or unknown required candidate policy, or regression at the chosen severity threshold fails the gate. The default threshold is high; warning is stricter. HTTP success and HTTPS are always required. Optional indexability, header and bot requirements use the existing policy evaluator. The output includes record IDs, evidence digests, changed signal IDs and policy results without repeating all raw report content. It does not capture new data or deploy software. Import order is not independently verified capture order.
+
+All three commands verify the existing observation chain before analysis and open the database read-only. They return 0 for successful analysis or a passed deployment gate, 1 for a failed gate, and 2 for errors. Full chain verification is still proportional to total database history; the analytics window is not a bound on verification time. Use trusted local databases and retain independent checkpoints.
+
+### Reproducible local benchmark
+
+The benchmark preloads a synthetic valid history in a temporary database, then measures three read-only verification-and-analytics runs. A local Python 3.13.5 Linux x86-64 run over 5,000 synthetic records and 20 targets measured 0.6418, 0.6318 and 0.6473 seconds (median 0.6418 seconds; database 4,038,656 bytes). This is not a capture, ingestion, production-scale or competitor performance benchmark.
+
+The full offline suite now passes 84 tests (66 previous plus 18 analytics tests). Existing capture, evidence, database, terminal and Sentinel modules are unchanged. Live network integration, large-report stress tests, independently verified uptime measurements and independent security review remain outstanding.
 
 ## Testing
 
