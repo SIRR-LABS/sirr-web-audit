@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- Add standalone offline evidence engine with deterministic SHA-256 envelopes and verification.
+- Add before/after regression analysis with severity categories and explicit missing observations.
+- Add configurable quality gates for HTTP success, HTTPS, metadata, headers and crawler estimates.
+- Add escaped HTML comparison and policy dashboards and automation-friendly exit codes.
+- Add 15 evidence tests (30 tests total), all passed locally on Python 3.13.5.
+- Keep the original network capture module at v0.1.0 unchanged. No new network permissions or runtime dependencies.
+
 ## 0.1.0
 
 Initial public development build.
