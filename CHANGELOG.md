@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Add offline interactive HTML intelligence terminal with target/severity filters, searchable history, chronological controls and detailed evidence inspection.
+- Verify SQLite history before read-only export; bound snapshot size and refuse overwrite.
+- Use hash-restricted inline script/style policy and escaped inert JSON with text-only DOM rendering.
+- Add nine terminal tests (54 total passing locally) and exercise synthetic dashboard interactions in Chromium.
+- Keep existing capture, evidence and history modules unchanged. No additional runtime dependencies or network operations.
+
 ## 0.3.0
 
 - Add local SQLite history with atomic ingestion, per-target comparisons, timelines and summaries.
