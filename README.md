@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.4.0 — interactive intelligence terminal development build**
+**Version 0.5.0 — controlled monitoring development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -109,6 +109,32 @@ The database is opened read-only and fully verified before export. The snapshot 
 The HTML uses a hash-restricted Content Security Policy, escaped JSON and text-only DOM insertion for captured content. It is not a security sandbox or an authentication mechanism. The export contains report data in plaintext: keep it private, open only trusted exports, and do not publish it with real operational data. The snapshot is not live monitoring, and its integrity status describes the database at export time. No background scheduler, live server, or automatic alerts are installed.
 
 Testing: the full suite now contains 54 local tests (45 existing plus 9 terminal tests). The generated synthetic dashboard was also exercised in headless Chromium using the generated HTML content, with working filters, search, timeline selection and inspector, no page errors and no external network requests. Direct local-file navigation was blocked by the test environment, so that launch mode was not independently tested.
+
+## SIRR SENTINEL — opt-in monitoring and local incident journal
+
+Version 0.5.0 introduces a single-run scheduler command for explicitly registered, authorized HTTPS targets. Nothing runs continuously or automatically upon installation. Back up your trusted local history database before initializing the additional monitoring tables.
+
+```powershell
+python sirr_intelligence.py --db history.db init
+python sirr_sentinel.py --db history.db setup
+python sirr_sentinel.py --db history.db register https://example.com/ --interval 3600 --indexable --require-header content-security-policy
+python sirr_sentinel.py --db history.db status
+# Only for a website you are authorized to monitor:
+python sirr_sentinel.py --db history.db run --allow-network
+python sirr_sentinel.py --db history.db alerts --limit 50
+python sirr_sentinel.py --db history.db pause https://example.com/
+python sirr_sentinel.py --db history.db resume https://example.com/
+```
+
+The initialization command for the history database is only needed for a new database. Run Sentinel setup once per database; it refuses to replace existing tables. Registration accepts up to 20 distinct normalized HTTPS URLs. Intervals are 900–604800 seconds, measured from the last reserved attempt, with a 120-second global gap between attempts in the same database. Each explicit run processes at most one due target, using the existing bounded capture CLI and a 90-second subprocess timeout. The timeout covers the worker, not the entire database operation. There are at most 18 GET attempts per capture (three initial resources, at most five redirects each). No retries, parallel crawler, credentials, proxy configuration or bot impersonation are added. The original network safety restrictions remain.
+
+Attempt reservation is committed before capture. A later eligible claim marks unfinished attempts abandoned; stale results are rejected. A paused target is excluded from future claims, but pausing does not cancel an already started capture. Scheduling relies on the host wall clock; maintain accurate time. These controls apply per database, not across independent databases or other programs.
+
+Successful captures are stored in the existing observation history and compared with the previous observation of the same URL. The optional indexability, header and crawler checks use the existing evidence policy evaluator. A failed or unknown required signal opens a local incident; subsequent failures do not emit duplicate opening events. An observed pass resolves that incident. Transport or worker failure has a separate incident; failures do not fabricate observation records. The alerts command reads the local transition journal. It does not send email, Telegram or webhooks. Changes not covered by explicit policy requirements remain available in the ordinary regression comparison. An incident is an observed condition, not a confirmed vulnerability.
+
+Sentinel adds operational tables to the local history database; those tables are not covered by the observation hash chain. Keep the database and reports private, back up the database using appropriate SQLite backup procedures, and use a trusted directory. There is no background daemon, scheduler installation, remote endpoint or recurring automation in this release. Do not enable periodic external scheduling before testing network behavior on your authorized systems and reviewing its safeguards.
+
+Sentinel exit codes: 0 = completed, not due or administrative command successful; 1 = capture failed; 2 = invalid invocation or operational error. A completed capture can include failing policy checks; inspect the returned policy and incident journal. The full suite contains 66 local tests, including 12 new scheduling, incident, timeout and failure-path tests. A live audit attempt in the development environment failed at DNS resolution; live network integration and independent security review remain outstanding.
 
 ## Testing
 

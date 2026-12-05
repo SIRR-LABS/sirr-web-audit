@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- Add opt-in single-run monitoring with authorized HTTPS target registration, persistent attempt reservations, per-target intervals and global spacing.
+- Add bounded capture subprocess, policy incidents, duplicate-opening suppression, observed recovery and local alert journal.
+- Store successful captures in the existing verified history; reject stale completions and preserve failure records separately.
+- Add 12 offline tests (66 total passing locally on Python 3.13.5). Live audit attempt failed at DNS resolution; no live integration success claimed.
+- Preserve existing modules and runtime dependency boundaries. No automatic scheduling, external notifications, hosted service or infrastructure changes.
+
 ## 0.4.0
 
 - Add offline interactive HTML intelligence terminal with target/severity filters, searchable history, chronological controls and detailed evidence inspection.
