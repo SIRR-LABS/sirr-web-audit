@@ -78,7 +78,7 @@ class TerminalTests(unittest.TestCase):
             self.assertEqual(t.main(args), 0)
             original = path.read_bytes()
             self.assertEqual(t.main(args), 2)
-            self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(path.read_bytes(), original)
 
 
 if __name__ == '__main__':
