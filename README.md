@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.2.0 — evidence and regression analysis development build**
+**Version 0.3.0 — persistent intelligence development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -69,6 +69,30 @@ The comparison engine covers 48 named observations, including eight header prese
 SHA-256 digests provide consistency checks, **not authentication or non-repudiation**. An actor who can modify the evidence can also recompute its digest; retain trusted baseline digests independently. Reports and HTML can contain target-supplied text. This is not a forensic chain-of-custody system, vulnerability certification or proof of indexing. Severity is a heuristic for reviewing changes, not a CVSS rating. Only explicit bot requirements are checked; blocking an AI training crawler may be intentional. Header checks assess presence, not directive strength. The tools reject duplicate JSON keys, non-finite constants and inputs exceeding 8 MB; they do not overwrite existing reports.
 
 The original 15 tests plus 15 evidence-engine tests cover offline fixtures, mocked transports, digest consistency, malformed input, policy gates, regression detection, CLI exit codes and escaping. Live network integration and independent review remain outstanding.
+
+## SIRR INTELLIGENCE — persistent evidence history
+
+Version 0.3.0 adds a local SQLite repository for audit observations. The capture and evidence modules retain their original versions. No new network requests or runtime dependencies.
+
+```powershell
+python sirr_intelligence.py --db history.db init
+python sirr_intelligence.py --db history.db ingest baseline.json
+python sirr_intelligence.py --db history.db ingest candidate.json
+python sirr_intelligence.py --db history.db summary
+python sirr_intelligence.py --db history.db timeline https://example.com/ --limit 20
+python sirr_intelligence.py --db history.db verify
+python sirr_intelligence.py --db history.db export 1
+```
+
+Each ingestion accepts a plain or sealed audit report, stores its verified evidence envelope, and compares it against the most recent prior observation of the exact same requested URL. Separate URLs remain separate targets. Repeated reports are retained as distinct import events; timestamps are UTC import times, not independently verified capture times. The summary shows the latest observation for each target, and timelines are newest-first. Summary and timeline limits range from 1 to 500. All CLI commands emit JSON to stdout on success and return 0; errors return 2. Export emits a sealed evidence envelope, which may be redirected to a new local file.
+
+The history links SHA-256 digests across records. Verification checks SQLite quick_check, record sequence, previous-hash links, target consistency and evidence digests. Ingestion uses an immediate transaction and verifies existing history before adding a record. Read commands open the database read-only. Initialization refuses to replace an existing file.
+
+Retain the chain head returned by `verify` independently, and compare it later using `verify --expected-head DIGEST` when checking that exact checkpoint. A valid append changes the head. Without a trusted checkpoint, a writer who can modify the database can truncate or recompute the chain. This is an integrity consistency mechanism, not immutable storage, a digital signature or forensic authentication.
+
+Use a trusted local directory and do not open databases from untrusted sources. The file is not encrypted; protect it and its backups using OS permissions, particularly on Windows where POSIX file modes do not enforce ACLs. Keep reports and databases out of public Git repositories. Full history verification runs before ingestion and reporting; this favors integrity checks over high-volume performance. A large database can be slow. No daemon, live monitoring, scheduling, remote access or interactive dashboard is installed by this module.
+
+The full offline suite now contains 45 tests (15 capture, 15 evidence, 15 history). It includes real temporary SQLite databases, transactional rollback, independent target histories, repeat observations, tamper detection, read-only access, export and checkpoint verification.
 
 ## Testing
 

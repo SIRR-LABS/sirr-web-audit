@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Add local SQLite history with atomic ingestion, per-target comparisons, timelines and summaries.
+- Add chained SHA-256 consistency verification, independent checkpoint comparison and sealed export.
+- Add 15 database tests, with all 45 offline tests passing on Python 3.13.5.
+- Preserve capture and evidence modules, license and runtime dependency boundaries. No scheduled network monitoring or dashboard server.
+
 ## 0.2.0
 
 - Add standalone offline evidence engine with deterministic SHA-256 envelopes and verification.
