@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.1.0 — initial standalone development build**
+**Version 0.2.0 — evidence and regression analysis development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -35,6 +35,40 @@ Replace the example URL with a public website you are authorized to inspect. Use
 - Responses are capped at 1,000,000 bytes; compressed responses are not parsed. The configurable socket timeout is not a total wall-clock deadline or DNS timeout. This tool is designed for local CLI use, not as an internet-facing service for arbitrary user input.
 - Robots estimates use Python's local parser; crawler-specific matching and actual network access can differ. No bot impersonation is performed. Sitemap child URLs are not fetched. Only UTF-8 content is supported.
 - Header presence, JSON syntax and metadata are observations, not a penetration test, a complete schema validator or evidence of search indexing, ranking, AI citations or security compliance. JavaScript is not rendered. The requested URL must be supplied explicitly, and access to systems must be authorized.
+
+## SIRR EVIDENCE — regression analysis and quality gates
+
+Version 0.2.0 adds a separate, offline evidence engine; the original capture CLI remains at version 0.1.0. No extra network requests or runtime packages are required.
+
+Capture a baseline and a candidate at two different times, for a site you are authorized to inspect:
+
+```powershell
+python sirr_web_audit.py https://example.com/ --output baseline.json
+python sirr_evidence.py seal baseline.json --output baseline.sealed.json
+python sirr_evidence.py verify baseline.sealed.json
+# After an authorized deployment, capture again:
+python sirr_web_audit.py https://example.com/ --output candidate.json
+python sirr_evidence.py compare baseline.sealed.json candidate.json --fail-on warning --format html --output changes.html
+```
+
+Evaluate a public landing page against explicit requirements:
+
+```powershell
+python sirr_evidence.py check candidate.json --indexable --require-header content-security-policy --require-header strict-transport-security --require-bot Googlebot --output policy.json
+```
+
+| Command | Function |
+|---|---|
+| seal | Deterministic SHA-256 digest over a versioned JSON envelope |
+| verify | Check envelope schema and digest consistency |
+| compare | Before/after field-level comparison of the same requested URL, grouped by high, warning and info |
+| check | Evaluate HTTPS, HTTP success and optional canonical, noindex, title, header and crawler requirements |
+
+The comparison engine covers 46 named observations, including eight header presence/value pairs, six crawler estimates, metadata and sitemap signals. It distinguishes missing observations from false values. A policy gate fails on either a failed or missing required observation. The default compare gate fails on high-severity changes; use `--fail-on warning` for a stricter gate. The HTML view is self-contained and escapes report text. Exit codes: 0 = completed and gate passed (where applicable), 1 = gate failed, 2 = input/output or verification error.
+
+SHA-256 digests provide consistency checks, **not authentication or non-repudiation**. An actor who can modify the evidence can also recompute its digest; retain trusted baseline digests independently. Reports and HTML can contain target-supplied text. This is not a forensic chain-of-custody system, vulnerability certification or proof of indexing. Severity is a heuristic for reviewing changes, not a CVSS rating. Only explicit bot requirements are checked; blocking an AI training crawler may be intentional. Header checks assess presence, not directive strength. The tools reject duplicate JSON keys, non-finite constants and inputs exceeding 8 MB; they do not overwrite existing reports.
+
+The original 15 tests plus 15 evidence-engine tests cover offline fixtures, mocked transports, digest consistency, malformed input, policy gates, regression detection, CLI exit codes and escaping. Live network integration and independent review remain outstanding.
 
 ## Testing
 
