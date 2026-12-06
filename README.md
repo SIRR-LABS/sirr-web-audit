@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.19.0 — unified offline correlation development build**
+**Version 0.20.0 — unified offline command development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -519,6 +519,35 @@ The engine checks root, page scope and input fingerprint consistency of its inte
 A baseline enables comparison of counts by page, module, rule, selected target and priority. Matching root and page sets are required; increased non-unknown counts fail the regression gate. Unobserved pages, unknown link outcomes and unknown schema findings prevent a pass when there is no detected regression. Equal counts may conceal replaced issues. The same optional vocabulary is used for both snapshots. A supplied rendered manifest must match the raw scope and is informational, not a gate. Performance measurements are independently supplied and checked for matching root; their own policy and profile checks apply. They are not proven to have been captured with the HTML snapshot. Failure takes precedence over unknown in requested gates; no requested gate is explicitly recorded as not_requested. A pass is limited to the configured observations, not a general quality or compliance guarantee. Exit codes: 0 = pass or report-only, 1 = regression/policy failure, 3 = unknown, 2 = input/output error. Existing output files are never overwritten. Input and underlying module budgets apply, with a maximum of 50,000 grouped observation records per snapshot.
 
 All 296 offline tests passed on Linux/Python 3.13.5, including 20 new correlation tests. A synthetic demonstration grouped seven observations into four related topics and detected both snapshot and supplied performance regressions. The v0.19.0 base wheel installed locally in a clean virtual environment; all 18 CLI help checks passed. No added runtime dependencies, network access or live-site verification. Independent security review, cross-platform execution and production integration remain outstanding.
+
+
+## SIRR COMMAND — unified project workflow and report bundles
+
+Version 0.20.0 adds the central installed `sirr` command for offline correlation workflows. Place trusted input JSON files beside a project configuration, for example:
+
+```json
+{
+  "schema": "sirr-project/1",
+  "name": "Website regression review",
+  "inputs": {
+    "snapshot": "current.json",
+    "baseline": "baseline.json"
+  }
+}
+```
+
+Optional input keys: vocabulary, rendered, performance, policy and performance_baseline. Each value must be a simple local JSON filename, not a path or symlink. Correlation input requirements and limitations apply.
+
+```sh
+sirr run project.json --output-dir review-bundle
+sirr verify review-bundle
+```
+
+The new directory contains report.json (complete correlation report), report.html (escaped, static summary of up to 200 finding groups, with no script or external dependencies), and manifest.json (input fingerprints and report file hashes and lengths). The manifest is written last; incomplete bundles fail verification. Existing output directories/files are not overwritten. Use a trusted local project/output directory without concurrent modification; the file checks are not a hostile-filesystem sandbox. Inputs are not copied into the bundle, so retain them separately for reproduction. Report content may include sensitive URLs and observations; review before sharing.
+
+Verification checks the two report files against the supplied unsigned manifest and checks the JSON report gate/schema. This detects inconsistent files but does not authenticate the manifest or verify underlying observations, source inputs or the truth of the HTML summary. Input files are bounded to 8 MB each and 32 MB aggregate; report files are capped at 32 MB each after serialization, not a hard process memory limit. Run exit codes: 0 pass or report-only, 1 policy/regression failure, 3 unknown, 2 error. Verify exit codes: 0 integrity pass (even if the report quality gate failed), 2 invalid bundle/error.
+
+All 312 offline tests passed on Linux/Python 3.13.5, including 16 new command tests. A base wheel built and installed locally in a clean environment, with all 19 CLI help checks passing. The installed central command detected a synthetic accessibility regression (exit 1) and verified the resulting bundle (exit 0, report gate fail). No new dependencies, external requests or production changes. Cross-platform verification, independent security assessment, live integration, larger-scale live crawling and formal release distribution remain outstanding.
 
 
 ## Testing
