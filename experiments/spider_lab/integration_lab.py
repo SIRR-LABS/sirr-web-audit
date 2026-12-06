@@ -1,6 +1,7 @@
 """Offline bridge from bounded ENGINE exports to COMMAND and NEXUS evidence."""
 import argparse
 import json
+import tempfile
 from pathlib import Path
 
 import sirr_command as c
@@ -61,6 +62,20 @@ def build(source, output):
               'note':'Unsigned integrity only. Supplied export is not proof of network delivery or complete website coverage.'}
     n.write_json(output/'manifest.json',manifest)
     return verify(output)
+
+
+def import_job(database, output):
+    """Read an audited quiescent ENGINE database without running the collector."""
+    database=Path(database)
+    if database.is_symlink() or not database.is_file():
+        raise ValueError('Expected a trusted local ENGINE database')
+    snapshot=e.export(database)
+    if snapshot['collection']['state']=='running':
+        raise ValueError('Running or interrupted job: use an explicit retained export for inspection')
+    with tempfile.TemporaryDirectory(prefix='sirr-import-') as tmp:
+        source=Path(tmp)/'snapshot.json'
+        source.write_bytes(ev.canonical(snapshot))
+        return build(source,output)
 
 
 def verify(output):
