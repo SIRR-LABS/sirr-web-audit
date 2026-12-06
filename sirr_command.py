@@ -36,7 +36,7 @@ def read_file(path, limit):
 
 def decode(data):
     return json.loads(data.decode('utf-8'), object_pairs_hook=evidence.unique_object,
-                      parse_constant=evidence.reject_constant)
+                      parse_constant=evidence.reject_constant, parse_float=evidence.finite_float)
 
 
 def project(path):
@@ -115,7 +115,8 @@ def verify(output):
         raise ValueError('Unexpected bundle file list')
     for name in FILES:
         raw = read_file(output/name, MAX_REPORT)
-        if entries[name] != {'sha256':sha(raw),'bytes':len(raw)}:
+        record = entries[name]
+        if not isinstance(record, dict) or type(record.get('bytes')) is not int or record != {'sha256':sha(raw),'bytes':len(raw)}:
             raise ValueError('Bundle integrity mismatch: '+name)
         if name == 'report.json':
             report = decode(raw)
