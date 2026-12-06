@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0
+
+- Add explicitly authorized, bounded same-origin HTTPS snapshot collection compatible with the discovery manifest.
+- Require conservative robots preflight, pinned public-address TLS transport, sequential rate limiting and strict request/depth/body budgets. Never follow redirects; stop on 429/503 or collection errors.
+- Add 17 offline tests; complete 141-test suite passed on Linux/Python 3.13.5. No live network validation, new dependencies, scheduled jobs, workflows or production changes.
+
 ## 0.9.0
 
 - Add bounded offline same-origin site graph analysis from supplied HTML/HTTP snapshots.
