@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.21.0 (candidate)
+## 0.21.0
 
 - Add optional Ed25519 detached manifest authentication, encrypted private PEM loading, independent public-key verification, exclusive signature output and separate quality-gate reporting.
-- Add 20 adversarial and integration tests. Local partial regression: 126 tests passed (106 existing and 20 new). Complete historical suite still requires execution before merge.
+- Add 20 adversarial and integration tests. Complete local regression: all 332 tests passed, zero failures/errors/skips, on Linux/Python 3.13.5 with cryptography 46.0.4. All 43 Python files and both packaging inputs matched the tested revision.
 - Two controlled offline wheel builds matched byte for byte; 20 installed CLI help checks passed. No production key, mandatory runtime dependency, workflow or infrastructure change.
 
 ## 0.20.0
