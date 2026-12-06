@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.8.0 — offline assurance development build**
+**Version 0.9.0 — offline site discovery development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -200,6 +200,40 @@ python sirr_assurance.py --output assurance.json
 ```
 
 All 106 tests passed on Linux/Python 3.13.5 in the verified development archive. Cross-platform execution, live integration and independent security review remain outstanding. GitHub Actions stays disabled; the runner does not sandbox test code. See [ASSURANCE.md](ASSURANCE.md) for verification evidence, exit codes and security boundaries.
+
+## SIRR DISCOVERY — offline site architecture intelligence
+
+Version 0.9.0 analyzes a bounded collection of explicitly supplied same-origin HTTP/HTML snapshots. It makes no network requests and does not crawl live websites. The existing capture engine is unchanged.
+
+Create a UTF-8 JSON manifest using this format:
+
+```json
+{
+  "schema": "sirr-discovery-input/1",
+  "root": "https://example.com/",
+  "pages": [
+    {"url": "https://example.com/", "status": 200, "html": "<a href='/about'>About</a>"},
+    {"url": "https://example.com/about", "status": 200, "html": "<p>About</p>"}
+  ],
+  "sitemap_urls": ["https://example.com/", "https://example.com/about"]
+}
+```
+
+```sh
+python sirr_discovery.py snapshot.json --output discovery.json
+python sirr_assurance.py
+```
+
+- Internal link graph, unique source-target edges, inbound-link counts and shortest observed depth from the root.
+- Separate successful, broken (supplied 404/410), other non-2xx and unknown link outcomes. Uncaptured targets are unknown, not confirmed failures.
+- Canonical ambiguity, external targets, non-2xx and unverified targets, and nontrivial canonical cycles.
+- Approximate normalized text duplicate groups, HTML and text SHA-256 digests, sitemap coverage and snapshot-relative reachability.
+- Limits: 8 MB JSON input, 250 supplied pages, 1 MB UTF-8 HTML per page, 10,000 observed link/canonical references, 10,000 supplied sitemap entries, and 2,048 characters per supported URL. Query URLs, credentials, nonstandard ports and unsupported schemes are excluded. Fragments are discarded. No output overwrite.
+
+Use trusted snapshots of authorized public sites. Statuses are supplied by the caller; hashes do not authenticate them. The manifest format is not yet emitted by the original capture CLI. HTML parsing is approximate and not browser rendering; duplicate text is not semantic similarity, and unreachable snapshot pages are not proof of real-world orphans. Sitemap lists are provided by the caller, not discovered or fetched. Canonical observations are not search-engine indexing decisions. Reports can contain target URLs; review before sharing.
+
+Exit codes: 0 = analysis completed (even if findings exist); 2 = invalid input or output failure. The complete offline suite passed 124 tests on Linux/Python 3.13.5, including 18 new discovery tests. Live recursive crawling, cross-platform execution and independent security review remain outstanding.
+
 
 ## Testing
 

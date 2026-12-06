@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+
+- Add bounded offline same-origin site graph analysis from supplied HTML/HTTP snapshots.
+- Distinguish observed 404/410 links, other non-2xx responses and unknown targets; calculate inbound counts and shortest observed depth.
+- Add canonical findings and cycles, approximate text duplicate groups and supplied sitemap coverage.
+- Add 18 tests; complete 124-test offline suite passed on Linux/Python 3.13.5. No new dependencies, network requests, workflows or production changes.
+
 ## 0.8.0
 
 - Add offline assurance runner with explicit failed, skipped, empty and discovery-error gate handling and machine-readable results.
