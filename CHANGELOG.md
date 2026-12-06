@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.0
+
+- Add unified offline correlation of discovery, semantics and accessibility observations with optional schema, render and performance integrations.
+- Verify core evidence scope and input fingerprints, group related cues while retaining observations, and combine count-regression and performance-policy gates with explicit unknown states.
+- Add 20 tests; all 296 offline tests passed on Linux/Python 3.13.5. Synthetic demonstration grouped seven observations into four topics and detected two failing gates.
+- Build/install v0.19.0 wheel locally; verify 18 CLI help commands. No new dependencies, network expansion, workflows or production changes.
+
 ## 0.18.0
 
 - Add eleven bounded static HTML accessibility review cues with WCAG-related references, source positions, evidence fingerprints and per-page count regression gates.

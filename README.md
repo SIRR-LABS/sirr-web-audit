@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.18.0 — offline accessibility regression development build**
+**Version 0.19.0 — unified offline correlation development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -503,6 +503,22 @@ The parser uses approximate HTML nesting, explicit hidden/aria-hidden attributes
 Regression comparison requires matching normalized roots and URL sets, and compares finding counts per rule and page. Increases fail the gate; missing observations produce unknown unless another comparable page already fails. Equal counts can conceal replaced issues. A pass means only that no measured rule count increased on the compared snapshots. Exit codes: 0 = report completed or comparison passed, 1 = regression, 3 = unknown comparison, 2 = input/output error. Existing output files are never overwritten. Bounds include 8 MB canonical input, existing discovery limits, 20,000 element observations per manifest and a parser stack limit of 128. Input and HTML SHA-256 fingerprints establish consistency rather than authenticated provenance.
 
 All 276 offline tests passed on Linux/Python 3.13.5, including 21 new tests. A separate synthetic comparison introduced five review findings from a baseline with zero findings and correctly failed the regression gate. The base wheel installed in a clean local environment and all 17 CLI help checks passed. No additional dependencies or network access. Browser-level accessibility tree acquisition, full WCAG evaluation, cross-platform testing and independent security assessment remain outstanding.
+
+
+## SIRR CORRELATION — unified offline analysis and quality gates
+
+Version 0.19.0 runs Discovery, Semantics and Accessibility over the same supplied HTML/HTTP snapshot and optionally incorporates Schema vocabulary diagnostics, Render comparison and Performance policy analysis.
+
+```sh
+sirr-correlation snapshot.json --output combined.json
+sirr-correlation current.json --baseline baseline.json --vocabulary vocabulary.json --rendered rendered.json --performance timings.json --policy performance-policy.json --performance-baseline previous-timings.json --output regression.json
+```
+
+The engine checks root, page scope and input fingerprint consistency of its internally generated core reports and records each report's version and SHA-256 digest. It retains individual selected observations and groups related title, heading, language and JSON-LD syntax cues by page. Broken links (supplied 404/410), canonical cycles and schema syntax errors receive high heuristic priority; other review cues are not proven defects. It also includes canonical observations, duplicate metadata/text groups, semantic guidance and static accessibility cues. It does not include every observation from every engine or establish causal relationships. The existing independent tools remain available for complete source reports. Fingerprints do not authenticate captures or report authorship.
+
+A baseline enables comparison of counts by page, module, rule, selected target and priority. Matching root and page sets are required; increased non-unknown counts fail the regression gate. Unobserved pages, unknown link outcomes and unknown schema findings prevent a pass when there is no detected regression. Equal counts may conceal replaced issues. The same optional vocabulary is used for both snapshots. A supplied rendered manifest must match the raw scope and is informational, not a gate. Performance measurements are independently supplied and checked for matching root; their own policy and profile checks apply. They are not proven to have been captured with the HTML snapshot. Failure takes precedence over unknown in requested gates; no requested gate is explicitly recorded as not_requested. A pass is limited to the configured observations, not a general quality or compliance guarantee. Exit codes: 0 = pass or report-only, 1 = regression/policy failure, 3 = unknown, 2 = input/output error. Existing output files are never overwritten. Input and underlying module budgets apply, with a maximum of 50,000 grouped observation records per snapshot.
+
+All 296 offline tests passed on Linux/Python 3.13.5, including 20 new correlation tests. A synthetic demonstration grouped seven observations into four related topics and detected both snapshot and supplied performance regressions. The v0.19.0 base wheel installed locally in a clean virtual environment; all 18 CLI help checks passed. No added runtime dependencies, network access or live-site verification. Independent security review, cross-platform execution and production integration remain outstanding.
 
 
 ## Testing
