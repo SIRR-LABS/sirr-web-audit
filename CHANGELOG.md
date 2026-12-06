@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0
+
+- Add local same-origin SQLite frontier with atomic deduplicated enqueue, bounded claims, expiry recovery, stale lease rejection and 100,000 URL capacity.
+- Local synthetic benchmark: 100,000 unique allocations, zero duplicates, four concurrent threads; 1.7525 s insertion and 1.1930 s allocation. No live HTTP requests.
+- Add PEP 517 packaging and twelve CLI entry points; build and install a wheel locally and smoke-test all commands. No new runtime dependencies or registry publication.
+- Add 13 tests; complete 186-test offline suite passed on Linux/Python 3.13.5. Existing live crawl limit unchanged; no security policy, workflow or production changes.
+
 ## 0.12.0
 
 - Add offline raw versus rendered HTML snapshot comparison for metadata, headings, canonical references, literal JSON-LD, text/HTML fingerprints and supported internal link changes.
