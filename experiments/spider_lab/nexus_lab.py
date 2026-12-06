@@ -16,7 +16,8 @@ import fortress_lab as f
 ROOT = 'https://example.com'
 MAX_FILE = 256_000_000
 UNKNOWN = {'html_unobserved','robots_header_unknown','canonical_unsupported','canonical_unobserved',
-           'hreflang_unsupported','hreflang_unobserved','unobserved_link_target'}
+           'hreflang_unsupported','hreflang_unobserved','unobserved_link_target',
+           'canonical_target_html_unknown','hreflang_target_html_unknown'}
 
 
 def require(ok, message):
