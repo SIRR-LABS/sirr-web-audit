@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Add 32 evidence-linked diagnostic rules, public and security profiles, optional search-AI policy, explicit unknown/not-applicable states and configurable gates.
+- Check observed header values where supported; add structured-data, metadata, robots and sitemap diagnostics with remediation guidance.
+- Add JSON and locationless SARIF 2.1.0 export; consumer import and complete schema validation remain untested.
+- Add 14 offline tests (98 total passing locally on Python 3.13.5). Preserve capture, history, monitoring and analytics modules without network expansion or added runtime dependencies.
+
 ## 0.6.0
 
 - Add read-only historical reliability analytics, explicit observation coverage and incident-span analysis with consistency checks.
