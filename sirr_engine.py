@@ -97,7 +97,7 @@ def audit_state(db):
     require(root != robots, 'invalid root')
     require(j['state'] in ('ready','running','stopped'), 'invalid state')
     require((isinstance(j['token'],str) and bool(j['token'])) if j['state']=='running' else j['token'] is None, 'invalid ownership marker')
-    require(j['reason'] is None if j['state']=='running' else j['reason'] in (None,'step_limit') if j['state']=='ready' else j['reason'] in ('queue_exhausted','request_budget','robots_blocked_root','server_backpressure','resource_budget','capture_error'), 'invalid stop reason')
+    require(j['reason'] is None if j['state']=='running' else j['reason'] in (None,'step_limit','cancelled','run_deadline') if j['state']=='ready' else j['reason'] in ('queue_exhausted','request_budget','robots_blocked_root','server_backpressure','resource_budget','capture_error'), 'invalid stop reason')
     rows = db.execute('SELECT * FROM queue ORDER BY url LIMIT 25').fetchall()
     journal = db.execute('SELECT * FROM journal ORDER BY id LIMIT 26').fetchall()
     require(1 <= len(rows) <= j['budget']-1 and len(journal)<=j['budget'], 'request or queue budget')
@@ -182,10 +182,32 @@ def reserve(path, token, address, kind):
         return db.execute("INSERT INTO journal(url,kind,outcome) VALUES (?,?,'reserved')", (address,kind)).lastrowid
 
 
-def run(path, *, authorized=False, steps=5, fetcher=c.fetch_one, sleeper=time.sleep):
+class PauseRun(Exception):
+    """Cooperative stop before reserving another request."""
+
+
+def run(path, *, authorized=False, steps=5, fetcher=c.fetch_one, sleeper=time.sleep,
+        cancel=None, max_run_seconds=None):
     if authorized is not True:
         raise ValueError('Explicit authorization required')
     f.integer(steps, 1, 24)
+    if max_run_seconds is not None:
+        f.integer(max_run_seconds, 1, 3600)
+    if cancel is not None and not callable(cancel):
+        raise ValueError('Cancel must be callable')
+    started = time.monotonic()
+
+    def checkpoint():
+        if cancel is not None and cancel():
+            raise PauseRun('cancelled')
+        if max_run_seconds is not None and time.monotonic() - started >= max_run_seconds:
+            raise PauseRun('run_deadline')
+
+    def before_request(interval):
+        checkpoint()
+        sleeper(interval)
+        checkpoint()
+
     token = uuid.uuid4().hex
     with tx(path) as db:
         j = job(db)
@@ -200,8 +222,8 @@ def run(path, *, authorized=False, steps=5, fetcher=c.fetch_one, sleeper=time.sl
     request_id = None
     try:
         robots = 'https://' + urlsplit(root).netloc + '/robots.txt'
+        before_request(interval)
         request_id = reserve(path, token, robots, 'robots')
-        sleeper(interval)
         response = fetcher(robots, 8)
         if response.url != robots:
             raise ValueError('Unexpected robots identity')
@@ -231,8 +253,8 @@ def run(path, *, authorized=False, steps=5, fetcher=c.fetch_one, sleeper=time.sl
                     if candidate is None:
                         reason = 'queue_exhausted'; break
                     address, depth = candidate['url'], candidate['depth']
+                before_request(interval)
                 request_id = reserve(path, token, address, 'page')
-                sleeper(interval)
                 response = fetcher(address, 8)
                 if response.url != address or type(response.status) is not int or not 100 <= response.status <= 599:
                     raise ValueError('Unexpected response identity')
@@ -267,6 +289,10 @@ def run(path, *, authorized=False, steps=5, fetcher=c.fetch_one, sleeper=time.sl
                     reason = 'server_backpressure'; break
                 if reason == 'resource_budget':
                     break
+    except PauseRun as exc:
+        if request_id is not None:
+            raise RuntimeError('Pause encountered during an unsettled request') from exc
+        reason = str(exc)
     except (OSError, http.client.HTTPException, w.AuditError, ValueError, RecursionError):
         reason = 'capture_error'
         with tx(path) as db:
@@ -277,13 +303,13 @@ def run(path, *, authorized=False, steps=5, fetcher=c.fetch_one, sleeper=time.sl
     # Unexpected termination leaves the durable running marker and reservation intact.
     with tx(path) as db:
         j = owned(db, token)
-        if reason == 'step_limit':
+        if reason in ('step_limit','cancelled','run_deadline'):
             remaining = j['budget'] - db.execute('SELECT count(*) FROM journal').fetchone()[0]
             if not db.execute("SELECT 1 FROM queue WHERE state='pending' LIMIT 1").fetchone():
                 reason = 'queue_exhausted'
             elif remaining < 2:
                 reason = 'request_budget'
-        db.execute('UPDATE job SET state=?,token=NULL,reason=?', ('ready' if reason=='step_limit' else 'stopped',reason))
+        db.execute('UPDATE job SET state=?,token=NULL,reason=?', ('ready' if reason in ('step_limit','cancelled','run_deadline') else 'stopped',reason))
     return status(path)
 
 
@@ -304,7 +330,7 @@ def main(argv=None):
     p.add_argument('database', type=Path)
     sub = p.add_subparsers(dest='command', required=True)
     init = sub.add_parser('init'); init.add_argument('root'); init.add_argument('--budget',type=int,default=25); init.add_argument('--depth',type=int,default=2); init.add_argument('--delay',type=int,default=2); init.add_argument('--frontier',type=Path)
-    go = sub.add_parser('run'); go.add_argument('--authorized',action='store_true'); go.add_argument('--steps',type=int,default=5)
+    go = sub.add_parser('run'); go.add_argument('--authorized',action='store_true'); go.add_argument('--steps',type=int,default=5); go.add_argument('--max-run-seconds',type=int,help='Cooperative admission deadline; not an in-flight request timeout')
     sub.add_parser('status')
     sub.add_parser('audit')
     out = sub.add_parser('export'); out.add_argument('--output',type=Path,required=True)
@@ -313,7 +339,7 @@ def main(argv=None):
         if a.command == 'init':
             initialize(a.database,a.root,a.budget,a.depth,a.delay,a.frontier); result=status(a.database)
         elif a.command == 'run':
-            result=run(a.database,authorized=a.authorized,steps=a.steps)
+            result=run(a.database,authorized=a.authorized,steps=a.steps,max_run_seconds=a.max_run_seconds)
         elif a.command == 'status':
             result=status(a.database)
         elif a.command == 'audit':
