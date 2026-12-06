@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.9.0 — offline site discovery development build**
+**Version 0.10.0 — controlled HTTPS collection development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -233,6 +233,38 @@ python sirr_assurance.py
 Use trusted snapshots of authorized public sites. Statuses are supplied by the caller; hashes do not authenticate them. The manifest format is not yet emitted by the original capture CLI. HTML parsing is approximate and not browser rendering; duplicate text is not semantic similarity, and unreachable snapshot pages are not proof of real-world orphans. Sitemap lists are provided by the caller, not discovered or fetched. Canonical observations are not search-engine indexing decisions. Reports can contain target URLs; review before sharing.
 
 Exit codes: 0 = analysis completed (even if findings exist); 2 = invalid input or output failure. The complete offline suite passed 124 tests on Linux/Python 3.13.5, including 18 new discovery tests. Live recursive crawling, cross-platform execution and independent security review remain outstanding.
+
+
+## SIRR CRAWL — controlled HTTPS snapshot collection
+
+Version 0.10.0 connects the standalone discovery engine to an explicitly authorized, sequential, bounded collector. Run only against a public origin you own or have permission to collect.
+
+```sh
+python sirr_crawl.py https://example.com/ --authorized --max-requests 10 --max-depth 2 --delay 2 --output snapshot.json
+python sirr_discovery.py snapshot.json --output discovery.json
+```
+
+The collector produces a SIRR DISCOVERY input manifest containing supplied HTTP statuses and collected UTF-8 HTML. It records the attempted request count and stop reason. A partial snapshot is not a complete site inventory.
+
+| Control | Boundary |
+|---|---|
+| Scope | Exact HTTPS origin, standard port, no credentials, query URLs, percent-encoded paths or unsupported path characters |
+| Transport | Public DNS answers required for each request, pinned numeric address, verified TLS, no proxy, no redirect following, no automatic retries |
+| Authorization | Explicit opt-in flag; this is a user assertion, not verification of permission |
+| Request budget | 2–25 total attempts, including robots.txt; default 10 |
+| Traversal depth | 0–4; default 2; breadth-first, unique eligible URLs |
+| Request spacing | Sequential; at least 1 second after the preceding request; honors supported crawl-delay up to 30 seconds |
+| Size | 256,000 bytes per readable response; 800,000 aggregate HTML bytes; 10,000 observed link/canonical references |
+| Timeout | 1–15 second socket timeout; not a hard wall-clock or DNS deadline |
+| Backpressure | Stops on HTTP 429 or 503, transport/decoding/parser error or resource budget |
+
+The robots policy is intentionally conservative and **not** a complete RFC 9309 parser. A readable 200 text/plain UTF-8 robots.txt with a user-agent group is required before page collection. Simple disallow prefixes from all groups are combined; Allow exceptions never override a restriction. Unsupported disallow patterns or directives cause refusal rather than guessing. Sitemap declarations are ignored, not fetched. Missing robots.txt also causes refusal. This can exclude otherwise eligible pages. Robots compliance is not itself authorization.
+
+Only 200 text/html UTF-8 responses are parsed; non-200 statuses may be recorded without HTML. Uncollected targets remain unknown in discovery. No browser rendering, form submission, login, automatic scheduling, sitemap fetching or cross-origin traversal. GET requests can still have server-side effects; use only an agreed scope. Do not expose this local CLI as an internet-facing scanning service. Captured HTML may contain sensitive data; keep snapshots private.
+
+Exit codes: 0 = bounded collection finished normally (including request-budget exhaustion, not necessarily HTTP success); 1 = partial collection stopped on backpressure, error or resource limits; 2 = configuration, robots or output error. Output is reserved exclusively; an interrupted or failed run may leave an empty/incomplete file. No files are overwritten.
+
+The complete offline suite passed 141 tests on Linux/Python 3.13.5, including 17 new tests using mocked transport and synthetic pages. No external site was contacted during the tests. Live integration, cross-platform execution and independent security review remain outstanding.
 
 
 ## Testing
