@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.0 (candidate)
+
+- Add bounded local SQLite assessment history, root-bound project IDs, payload integrity checks, scoped count trends, and combined portfolio JSON/HTML reports.
+- 121 available local tests passed (106 historical plus 15 new); full 414-test suite remains a merge gate. Installed six-assessment, three-project synthetic demo, 24 CLI help checks and wheel inspection passed. No additional mandatory dependencies, workflows or production changes.
+
 ## 0.25.0
 
 - Add evidence-linked remediation portfolios, transparent topic prioritization, page profiles, explicit coverage gaps, historical count changes and executive JSON/HTML reports.
