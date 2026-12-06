@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.6.0 — historical analytics and deployment assurance development build**
+**Version 0.7.0 — evidence-linked diagnostics development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -160,6 +160,36 @@ All three commands verify the existing observation chain before analysis and ope
 The benchmark preloads a synthetic valid history in a temporary database, then measures three read-only verification-and-analytics runs. A local Python 3.13.5 Linux x86-64 run over 5,000 synthetic records and 20 targets measured 0.6418, 0.6318 and 0.6473 seconds (median 0.6418 seconds; database 4,038,656 bytes). This is not a capture, ingestion, production-scale or competitor performance benchmark.
 
 The full offline suite now passes 84 tests (66 previous plus 18 analytics tests). Existing capture, evidence, database, terminal and Sentinel modules are unchanged. Live network integration, large-report stress tests, independently verified uptime measurements and independent security review remain outstanding.
+
+## SIRR DIAGNOSTICS — evidence-linked diagnostic rules
+
+Version 0.7.0 adds 32 named rules across HTTP, security headers, page metadata, structured data, robots, sitemaps and optional search-AI crawler policy. It analyzes an existing raw or sealed audit report offline; it does not add network requests.
+
+```powershell
+python sirr_diagnostics.py baseline.json --profile public --fail-on warning --strict-unknown --output diagnostics.json
+python sirr_diagnostics.py baseline.json --profile security --output security.json
+python sirr_diagnostics.py baseline.json --require-search-ai --format sarif --output diagnostics.sarif
+```
+
+The public profile includes 29 rules; the security-only profile includes 11. The optional search-AI requirement adds three rules (OAI-SearchBot, Claude-SearchBot, PerplexityBot) to either profile. The rules do not require permission for AI training crawlers. The public profile assumes an intended indexable page and self-canonical preference; choose the security profile for pages intentionally excluded from search.
+
+| Rule family | Count | Scope |
+|---|---:|---|
+| HTTP | 3 | Status, HTTPS observation, redirect count |
+| SEC | 8 | HSTS positive max-age, nosniff value, CSP presence, framing, privacy and isolation header preferences |
+| SEO | 9 | Title, description, heading count, canonical links, noindex observation, viewport and social metadata |
+| DATA | 2 | Structured-data presence and reported JSON-LD parsing counts |
+| ROB | 3 | Robots parsing and estimated Googlebot/bingbot access |
+| MAP | 4 | Conventional sitemap parsing, entries, duplicate and empty locations |
+| AI | 3 | Explicit opt-in search-AI access estimates |
+
+Each finding has a stable rule identifier, severity, outcome (pass, fail, unknown, not_applicable), evidence path, guidance and a reference where provided. Missing or type-invalid observations are unknown rather than silently passed. The default gate blocks high-severity failures; use --fail-on warning or info for stricter thresholds and --strict-unknown to also block unknown results at the selected threshold. A pass means the configured policy gate passed, not that all rules passed. HSTS is not applicable to an observed HTTP response; the HTTPS rule still fails. JSON-LD parsing consistency is not applicable when zero blocks were observed.
+
+JSON output includes the full findings and the source evidence digest. The SARIF 2.1.0 export includes failed rules as results, with unknown count and gate state in run properties. It is locationless because the evidence consists of remote HTTP observations rather than source-code lines. Consumer-specific import compatibility and full SARIF schema validation have not been tested. No automatic uploads to GitHub code scanning or other services are performed. Use JSON for complete evidence-state details.
+
+The diagnostic catalog is guided by [MDN HTTP header documentation](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/), [Google Search Central](https://developers.google.com/search/docs/) and the [OASIS SARIF 2.1.0 standard](https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html). The thresholds and severity assignments are project policy, not official security ratings. The existing capture has limitations: no rendered JavaScript, limited robots parser, no complete CSP or structured-data validation, no external canonical verification, no recursive crawling. A header presence or positive HSTS observation does not establish policy strength. Reports omit raw observed values but include the target URL; keep sensitive reports private.
+
+Exit codes: 0 = configured gate passed, 1 = gate failed, 2 = input or output error. Output files are created exclusively and are never overwritten. The full offline suite now passes 98 tests, including 14 new diagnostic tests. Live network integration, independent security review and real-world rule calibration remain outstanding.
 
 ## Testing
 
