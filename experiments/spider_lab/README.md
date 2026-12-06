@@ -99,3 +99,27 @@ python titan_lab.py ultra.db titan-html.db --format html --output titan.html
 Use fresh destination paths in a quiescent trusted local workspace. Analysis accepts at most the ULTRA fixture bounds and one million distinct edges, with per-body parsing bounded by the existing fixture body limit. The index is not a security boundary for hostile databases. Failed output generation may leave an incomplete report file; do not treat its existence as a successful analysis.
 
 All 40 combined local integration tests passed (nine new, 4.881 s). The actual previously collected 100,000-page local HTTPS dataset was indexed in 7.141000883 s including source audits and index integrity checking. The separate SQLite index occupied 28,405,760 bytes; it contains 100,000 pages and 199,999 distinct directed internal edges. All observed pages were reachable within depth nine, with zero unobserved internal target edges. The fixture had no title duplicates and deliberately lacks descriptions and canonical declarations. The original database SHA-256 remained unchanged (18f837c9bcf4d423ad096b8fd7648b89ed91fe6f513e478a37758b69600bd6fe). No new network requests were needed for this measured analysis. The synthetic site has simple generated bodies and a regular graph; these figures do not demonstrate real-world SEO accuracy, arbitrary site support, browser rendering, adaptive concurrency, general URL resolution or public-web crawling speed. The protected main branch, packaged crawler, and pending Observatory regression gate remain unchanged.
+
+
+## Phase VI — ATLAS offline canonical, robots and hreflang intelligence
+
+The atlas_lab.py experiment accepts JSON Lines containing supplied, trusted observations of a single HTTPS origin. It is independent of the generated fixture's path structure and makes no network requests. Each line is an object with url and integer status, optional html (string, for 2xx observations only), and optional x_robots_tag (one supplied header string). It rejects duplicate JSON keys and duplicate normalized URLs, restricts URLs to an ASCII HTTPS hostname without explicit port, credentials, fragment or dot segments, and resolves a limited subset of relative relationship references. No acquisition or browser interpretation is implemented. Use UTF-8 JSONL, fresh index paths, and trusted local files. Retain original evidence separately.
+
+Example input line:
+
+```json
+{"url":"https://example.com/","status":200,"html":"<html><head><link rel=\"canonical\" href=\"/\"></head><body>Example</body></html>"}
+```
+
+```sh
+python -m unittest -v
+python atlas_lab.py analyze observations.jsonl atlas.db
+python atlas_lab.py query atlas.db canonical_missing --limit 100
+python atlas_lab.py query atlas.db hreflang_return_missing --limit 100 --after https://example.com/p/10
+```
+
+The analyzer streams up to 100,000 observations, 64 MB total input, 256 KiB per JSON line and one million declared relationships into a new SQLite index, fingerprints the exact supplied input bytes, and checks index integrity. Eighteen fixed SQL review queries return affected page counts and sample URLs; read-only keyset pagination exports matching URLs as JSON. The queries count pages, not individual defects, and counts can overlap. They include response status, unobserved HTML, supported generic robots directives, unknown header scope, canonical declaration counts and destination conditions, canonical hops, hreflang label conflicts and missing reciprocal declarations, and exact HTML hash duplicates. A missing observation is not a failed response, and a missing canonical is not an automatic SEO error. Only explicit head metadata is interpreted. Base href prevents relationship resolution. The generic comma-separated X-Robots-Tag profile treats unfamiliar/scoped values as unknown. Hreflang uses a restricted syntax heuristic, not registry validation or complete cluster analysis. Canonical hops are not complete cycle detection. Header presence and absent optional fields do not establish complete HTTP evidence. Trusted local index only; no hostile database isolation.
+
+All 53 combined laboratory tests passed (13 new, 4.641 seconds, Linux/Python 3.13.5). The prior ULTRA database's 100,000 verified fixture bodies were exported as supplied JSONL observations using synthetic example.com URL identities, with supplied status 200. The 28,955,532-byte input indexed in 6.796383 seconds; index 22,659,072 bytes. This dataset has no canonical/hreflang declarations, so it establishes ingestion scale rather than relationship-heavy accuracy. The original crawl database SHA-256 remained unchanged.
+
+A separate generated 20,000-page fixture with 39,900 declarations indexed in 1.945338 seconds (10,432,512-byte index). It consisted of 10,000 pairs with self canonicals and reciprocal language alternates, with 100 deliberately omitted return links and 100 noindex directives. The five expected affected-page count assertions matched: 100 missing return links, 100 noindex observations, 100 canonical-to-noindex observations (including self canonicals), zero missing canonicals and zero unobserved hreflang destinations. These are controlled offline measurements, not independent precision/recall benchmarks or proof of search-engine indexability. No new packaged dependencies, public-network traffic, live crawling expansion or production changes. Main remains protected at v0.25.0; the v0.26 full regression gate is still outstanding.
