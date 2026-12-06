@@ -1,6 +1,6 @@
 # SIRR Assurance — offline development verification
 
-Run from a trusted checkout with Python 3.10 or newer:
+Run from a trusted checkout with Python 3.10 or newer. For v0.21 and later, install the reviewed optional trust dependency (for example `python -m pip install ".[trust]"`) before running the complete suite; the trust tests require real cryptographic operations. A partial test run is not a complete assurance gate:
 
 ```sh
 python sirr_assurance.py --output assurance.json
