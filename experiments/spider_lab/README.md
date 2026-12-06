@@ -206,3 +206,30 @@ python experiments/spider_lab/center_lab.py paired-bundle
 Set PYTHONPATH to the core repository root if using an unpackaged checkout. The paired mode retains both inputs and its delta report in the unsigned manifest inventory. The existing core bounds apply: up to 250 pages per input, restricted canonical URL identities (no query strings), core input and link limits, and ATLAS line limits. Missing captures must be represented explicitly (null HTML/status as appropriate); mismatched URL scopes are rejected. Non-observed pairs produce capture_unknown, not invented changes. HTTP header directives are not compared as DOM metadata. Historical paired-bundle comparisons are disabled until a matching capture profile can be established. The existing comparison and bundle integrity limitations apply. No acquisition, browser execution, or network traffic is introduced.
 
 All 414 unchanged core tests and 107 laboratory tests passed locally on Linux/Python 3.13.5 (11 additional tests; 3.658 s and 6.128 s respectively). A 250-page synthetic paired demonstration built a verified bundle in 0.259 s, with 100 changed, 140 unchanged and 10 unknown captures. All five expected count assertions matched: 100 title changes, 100 pages with added links, 25 added meta noindex cues, 10 unknown captures and zero link removals. The original input hashes remained unchanged, and the existing desktop search/detail backend retrieved the expected rows and both observations. This is an offline supplied-snapshot experiment, not a browser benchmark, live website accuracy assessment or independently validated SEO result. No changes to the published core, public crawl capacity, VPS or browser security configuration.
+
+
+## Phase XII — installable SIRR WORKSTATION companion
+
+The offline workstation now has one command and a separately installable companion wheel (sirr-workstation 0.1.0), with an exact dependency on the published development core sirr-web-audit 0.26.0. It is not a core release or public crawler expansion. The staging script copies eleven explicitly listed runtime modules into a private package namespace, rewrites their known inter-module imports to relative imports, compiles the resulting source and emits source/package SHA-256 mappings. It includes the MIT license. Run from a trusted repository checkout with the v0.26 core available, with a new staging directory:
+
+```sh
+python experiments/spider_lab/stage_workstation.py workstation-stage
+python -m pip wheel --no-index --no-deps --no-build-isolation -w dist workstation-stage
+```
+
+Setuptools >=77 must already be available in the build environment. Install the locally built companion wheel and the independently obtained matching core wheel together with pip --no-index in an isolated virtual environment. No package registry publication is claimed. Example offline commands:
+
+```sh
+sirr-workstation build raw.jsonl assessment --rendered rendered.jsonl --root https://example.com/
+sirr-workstation verify assessment
+sirr-workstation search assessment --rule render:meta_noindex_added
+sirr-workstation evidence assessment https://example.com/
+sirr-workstation export assessment --format csv --output results.csv
+sirr-workstation desktop assessment
+sirr-workstation import-engine snapshot.json integrated
+sirr-workstation verify-engine integrated
+```
+
+The command interface exposes nine subcommands and no live acquisition command; generated loopback research modules remain included as internal dependencies. The existing local trust assumptions, resource limits, partial-directory behavior, unsigned integrity limitations and comparison restrictions still apply. Export is a single bounded page, not all results. The namespaced imports change the packaged engine fingerprints relative to source-tree builds; rebuild from retained observations when historical engine fingerprints differ. Tkinter and a graphical display are required for desktop mode.
+
+All 414 unchanged core tests and 107 laboratory tests passed (3.694 s and 5.437 s respectively, Linux/Python 3.13.5). Two controlled companion wheel builds using setuptools 82.0.1 and SOURCE_DATE_EPOCH=1796520000 matched byte-for-byte (39,135 bytes; SHA-256 3ebe4e2f73de1d1e399c8ca4861c18895a95e25e0193a7d219c334f0605baa79). ZIP integrity and all 18 RECORD entries were checked independently. A clean virtual environment installed the two local wheels without network access, passed pip check, 24 core CLI help checks and nine workstation subcommand help checks. Separate installed end-to-end smoke tests verified paired capture build, search, evidence, CSV export, overwrite rejection, unknown comparison exit code, ENGINE import and nested bundle verification. Tests of the untransformed source and installed smoke tests are distinct; no full installed regression suite, Windows/macOS GUI validation, new browser acquisition or public network expansion is claimed. Main remains at v0.26.0, protected and unchanged.
