@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.12.0 — offline rendered snapshot comparison development build**
+**Version 0.13.0 — persistent frontier and Python packaging development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -301,6 +301,63 @@ The report identifies changed, unchanged and unknown page pairs; compares titles
 This is an **offline comparison engine**, not an automated browser crawler. It does not launch a browser, execute target scripts, download resources, establish computed visibility or claim JavaScript causation. Differences may reflect serialization, capture timing or personalization. It does not compare every JSON-LD property, validate complete schemas, or predict indexing or AI visibility. Exit codes: 0 = comparison completed (including changed or unknown pages), 2 = input/output error. Existing output files are not overwritten.
 
 All 173 offline tests passed on Linux/Python 3.13.5, including 16 new comparison tests. Separately, a trusted self-contained synthetic fixture was rendered with local Chromium 144.0.7559.96 in an offline browser context with request routing blocked. The comparison identified changes to title, description, canonical, heading structure, JSON-LD, text and internal links. No live website navigation was performed. The browser was used for this validation experiment only; the distributed module remains standard-library-only. Automated browser acquisition, browser isolation for untrusted websites, live integration, cross-platform execution and independent security assessment remain outstanding.
+
+
+## SIRR FRONTIER — persistent URL planning and work allocation
+
+Version 0.13.0 introduces a local SQLite work queue for up to 100,000 normalized URLs of a single supported HTTPS origin, including the root. It does not perform HTTP requests, verify authorization, launch workers that crawl sites or replace the existing 25-request collector limit.
+
+```sh
+python sirr_frontier.py project.db init https://example.com/
+python sirr_frontier.py project.db enqueue https://example.com/about
+python sirr_frontier.py project.db claim --limit 10 --lease-seconds 300
+python sirr_frontier.py project.db status
+```
+
+Use the returned lease token and URL to settle each item as `done` or `failed`. A successful settlement is a local caller assertion, not evidence of a successful HTTP request. Batch insertion is atomic, same-origin and deduplicated. Claims are serialized through SQLite transactions, with up to 1,000 URLs per batch, a 1–3,600-second lease and at most three attempts after lease expiry; exhausted items are marked failed on a subsequent claim. Late or mismatched settlements are rejected. Expired leases are recovered when a claim is made, not by an automatic background process. The queue uses the local wall clock and is intended for a trusted local database and cooperating processes on one machine. It does not enforce crawl pacing, robots rules, DNS safety or global request budgets for an external worker. These must be enforced separately before any network integration. Do not use it as a distributed queue across hosts or on an untrusted/shared filesystem.
+
+A single local benchmark on Linux/Python 3.13.5 inserted 100,000 synthetic URLs (including the root) in 1.7525 seconds and allocated all 100,000 uniquely across four concurrent threads in 1.1930 seconds, with zero duplicate allocations. The SQLite file occupied 21,073,920 bytes. This measures queue operations only, not HTTP throughput, analysis of 100,000 pages, or competitor performance.
+
+Reproduce the workload locally from the source checkout:
+
+```python
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import time
+import sirr_frontier as f
+
+with TemporaryDirectory() as tmp:
+    db = Path(tmp) / "frontier.db"
+    root = "https://example.com/"
+    start = time.perf_counter()
+    f.initialize(db, root)
+    for i in range(1, 100000, 1000):
+        f.enqueue(db, (root + "page/" + str(j)
+                       for j in range(i, min(i + 1000, 100000))))
+    print("Insert seconds:", time.perf_counter() - start)
+    start = time.perf_counter()
+    seen = set()
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for batch in pool.map(lambda _: f.claim(db, 1000, 3600), range(100)):
+            assert not seen.intersection(batch["urls"])
+            seen.update(batch["urls"])
+    print("Claim seconds:", time.perf_counter() - start)
+    assert len(seen) == f.status(db)["counts"]["leased"] == 100000
+    print("Database bytes:", db.stat().st_size)
+```
+
+### Python distribution
+
+A PEP 517 package definition is included in `pyproject.toml`. Runtime dependencies remain zero; building requires setuptools >=77. A reviewed source checkout may be installed with `python -m pip install .` (build tooling may need to be obtained separately). To build an offline wheel with the required build backend already installed:
+
+```sh
+python -m pip wheel --no-build-isolation --no-deps --no-index .
+```
+
+The package provides twelve CLI commands: sirr-audit, sirr-evidence, sirr-intelligence, sirr-terminal, sirr-sentinel, sirr-analytics, sirr-diagnostics, sirr-discovery, sirr-crawl, sirr-semantics, sirr-render and sirr-frontier. The assurance runner and tests remain source-checkout tools. All twelve installed commands passed a --help smoke test in a clean local virtual environment. The wheel has not been published to PyPI or a GitHub release. Python 3.10+ is declared; this build has been tested on Python 3.13.5/Linux only.
+
+The complete offline source suite passed 186 tests, including 13 new frontier tests. The large-scale live worker integration, complete structured-data validation, browser acquisition, cross-platform execution and independent security assessment remain outstanding.
 
 
 ## Testing
