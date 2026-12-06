@@ -1,0 +1,55 @@
+"""SIRR local workstation: inspect retained website evidence, without acquisition."""
+import argparse
+import json
+from pathlib import Path
+import sqlite3
+import sys
+
+import center_lab as c
+import integration_lab as i
+import nexus_lab as n
+
+VERSION = '0.1.0'
+
+
+def main(argv=None):
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--version',action='version',version=VERSION)
+    sub=p.add_subparsers(dest='action',required=True)
+    b=sub.add_parser('build'); b.add_argument('source',type=Path); b.add_argument('bundle',type=Path)
+    b.add_argument('--rendered',type=Path); b.add_argument('--root')
+    b=sub.add_parser('import-engine'); b.add_argument('source',type=Path); b.add_argument('bundle',type=Path)
+    for name in ('verify','verify-engine','desktop'):
+        sub.add_parser(name).add_argument('bundle',type=Path)
+    e=sub.add_parser('evidence'); e.add_argument('bundle',type=Path); e.add_argument('url')
+    q=sub.add_parser('compare'); q.add_argument('bundle',type=Path); q.add_argument('baseline',type=Path)
+    for name in ('search','export'):
+        q=sub.add_parser(name); q.add_argument('bundle',type=Path)
+        q.add_argument('--rule',default=''); q.add_argument('--prefix',default=''); q.add_argument('--observed',choices=('all','yes','no'),default='all')
+        q.add_argument('--status',type=int,default=0); q.add_argument('--after',default=''); q.add_argument('--limit',type=int,default=100)
+        if name=='export':
+            q.add_argument('--output',type=Path,required=True); q.add_argument('--format',choices=('csv','json'),required=True)
+    x=p.parse_args(argv)
+    try:
+        if x.action=='desktop':
+            n.verify(x.bundle)
+            import tkinter as tk
+            root=tk.Tk(); c.Center(root,x.bundle); root.mainloop(); return 0
+        if x.action=='build': result=n.build(x.source,x.bundle,rendered=x.rendered,root=x.root)
+        elif x.action=='import-engine': result=i.build(x.source,x.bundle)
+        elif x.action=='verify': result=n.verify(x.bundle)
+        elif x.action=='verify-engine': result=i.verify(x.bundle)
+        elif x.action=='evidence': result=c.detail(x.bundle,x.url)
+        elif x.action=='compare': result=n.compare(x.bundle,x.baseline)
+        else:
+            result=c.search(x.bundle,x.rule,x.prefix,x.observed,x.status,x.after,x.limit)
+            if x.action=='export':
+                c.export_page(x.output,result['rows'],x.format)
+                result={'exported_rows':len(result['rows']),'next_after':result['next_after']}
+        print(json.dumps(result,indent=2,allow_nan=False))
+        return 3 if result.get('state')=='unknown' else 0
+    except (OSError,ValueError,TypeError,KeyError,RuntimeError,ImportError,sqlite3.Error) as exc:
+        print('Workstation operation failed: '+str(exc),file=sys.stderr); return 2
+
+
+if __name__=='__main__': raise SystemExit(main())
