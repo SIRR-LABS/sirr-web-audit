@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.10.0 — controlled HTTPS collection development build**
+**Version 0.11.0 — offline semantic metadata development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -265,6 +265,27 @@ Only 200 text/html UTF-8 responses are parsed; non-200 statuses may be recorded 
 Exit codes: 0 = bounded collection finished normally (including request-budget exhaustion, not necessarily HTTP success); 1 = partial collection stopped on backpressure, error or resource limits; 2 = configuration, robots or output error. Output is reserved exclusively; an interrupted or failed run may leave an empty/incomplete file. No files are overwritten.
 
 The complete offline suite passed 141 tests on Linux/Python 3.13.5, including 17 new tests using mocked transport and synthetic pages. No external site was contacted during the tests. Live integration, cross-platform execution and independent security review remain outstanding.
+
+
+## SIRR SEMANTICS — offline semantic metadata observations
+
+Version 0.11.0 analyzes the same discovery input manifest used by SIRR CRAWL and SIRR DISCOVERY, without additional network requests.
+
+```sh
+python sirr_semantics.py snapshot.json --output semantics.json
+```
+
+The report includes per-page title and description observations, HTML language declaration, heading levels and skipped-level observations, normalized duplicate title/description groups, and JSON-LD object/array syntax observations. Explicit literal JSON-LD types, typed IDs, context terms and direct ID relationships are recorded per page. Invalid JSON, duplicate object keys and non-finite numbers are rejected as invalid blocks.
+
+Six evidence-linked guidance identifiers (SEM-001 through SEM-006) cover missing/blank/multiple title or description values, H1 count, heading gaps, language declaration and invalid JSON-LD blocks. An H1 count of one is a convention, not a search-engine requirement. Findings are observations for review, not ranking or compliance scores.
+
+The engine reuses discovery snapshot validation and limits; canonicalized input is limited to 8 MB, semantic observation budget is 20,000, JSON nesting budget is 40, and individual extracted literal JSON-LD terms are capped at 2,048 characters. Unknown snapshots are excluded from duplicate analysis. Reports include SHA-256 input and per-page HTML fingerprints; these are not authenticated provenance.
+
+No JSON-LD context is fetched or expanded; literal terms are not resolved or merged across pages. This is not a full JSON-LD/schema.org validator, semantic knowledge graph, browser-rendered DOM parser, accessibility certification, or predictor of search rankings, rich results or AI citations. The approximate HTML parser is not an HTML5 tree builder. Reports may contain supplied metadata and IDs; review before sharing.
+
+Exit codes: 0 = analysis completed (findings may exist), 2 = invalid input or output error. Existing files are not overwritten.
+
+The full offline suite passed 157 tests on Linux/Python 3.13.5, including 16 new semantic-analysis tests. No added dependencies or live network requests. Live integration, cross-platform execution and independent security review remain outstanding.
 
 
 ## Testing
