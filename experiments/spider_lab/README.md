@@ -161,3 +161,21 @@ All 74 combined laboratory tests passed (nine new, 5.052 seconds). A separate re
 ## Current integration status — full core regression gate cleared
 
 The historical partial-suite statements above describe the original laboratory milestones. The missing 17 core test files have since been recovered byte-for-byte from the pinned OBSERVATORY revision. All 414 core tests and all 74 laboratory tests passed in separate local runs on Linux/Python 3.13.5 (3.464 s and 5.443 s respectively). OBSERVATORY v0.26.0 was merged to protected main at f97cb638d15774643fa759e7f5ff1797ee2c5d9068df03d33aa71bbb574722e1. All 16 laboratory Python files were matched against the pinned SPIDER draft tree. The SPIDER draft remains a source-only experiment, not an integrated or production-ready public crawler; its public-network security review, integration, and cross-platform validation are outstanding. The packaged 25-request cap remains unchanged.
+
+
+## Phase IX — offline ENGINE to COMMAND and NEXUS integration
+
+The integration_lab.py bridge accepts an existing bounded sirr-engine export (sirr-discovery-input/1 with ENGINE collection metadata), validates the supported single-origin URL and body profile, preserves the exact input bytes, and projects all exported pages to canonical JSON Lines. Unknown HTTP status remains null, not a fabricated HTTP failure or success. ATLAS now accepts null status without HTML and treats declared internal canonical/hreflang targets with unknown status as unobserved. Existing response header evidence is not reconstructed: ENGINE exports do not retain headers. Noindex absence is not proof of indexability. NEXUS retains its supplied-observation mode (18 rules); the fixture-only TITAN path is not used for ordinary ENGINE exports.
+
+From a trusted checkout containing the v0.26 core and this experimental directory, set PYTHONPATH to the repository root (or install the v0.26 core locally first). With an already collected ENGINE job database and new output paths:
+
+```sh
+sirr-engine job.db export --output snapshot.json
+python experiments/spider_lab/integration_lab.py build snapshot.json integrated
+python experiments/spider_lab/integration_lab.py verify integrated
+python experiments/spider_lab/center_lab.py integrated/nexus
+```
+
+The integrated directory retains the source snapshot, project configuration, JSONL projection, COMMAND bundle, NEXUS bundle and an outer unsigned manifest. Verification checks the outer inventory and hashes, invokes both nested verifiers, and checks source hashes, scope and observation counts. It does not authenticate capture provenance, attest freshness, or prove the derived data against hostile rehashing. Run only in a trusted local workspace. Exported URLs exclude some unvisited frontier entries; full-site coverage is never established. The bridge retains the existing 25-request budget, maximum 24 exported pages and existing body limits, and rejects any projected line exceeding the ATLAS line budget. Failed builds can leave partial directories; use a fresh destination, and require successful verification rather than mere directory existence.
+
+All 414 unchanged core tests and all 84 laboratory tests passed locally on Linux/Python 3.13.5 (ten new integration tests). Mocked ENGINE transport generated actual durable database exports with 200/404 and 200/unknown observations; the bridge preserved both URL identities, correctly classified unknown targets, detected source and nested report modifications, and refused overwrite and invalid scope. The original database and exported snapshot bytes were unchanged. This bridge does not acquire pages or alter request scheduling. No public-network test, public crawl capacity expansion, browser acquisition, packaging integration or new production release is claimed.
