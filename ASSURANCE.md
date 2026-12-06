@@ -19,6 +19,6 @@ The runner discovers the repository's unittest suite and rejects zero tests, ski
 
 ## Verification and release policy
 
-The eight new assurance tests passed in an isolated local Linux/Python 3.13.5 environment. The 98 previously reported tests were not rerun during this change because a complete local checkout was unavailable. The combined suite must be executed before merging. Cross-platform compatibility, live integration and independent security review remain unverified.
+The complete suite of 106 tests passed on Linux with Python 3.13.5, with zero failures, errors, skips, expected failures or discovery errors (0.602 seconds in this local run). All 22 files of the tested archive matched the SHA-256 Git blobs at commit `885d48a76dd1a157348a84a2c7265885b42d663b5b8e8af747df5ecfde92b7d1`. Subsequent publication edits are documentation-only. Cross-platform compatibility, live integration and independent security review remain unverified.
 
 Local JSON results are not signed or authenticated and do not establish real-world accuracy or a security certification. The existing v0.7.0 engine is unchanged.
