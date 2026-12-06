@@ -8,8 +8,10 @@ import sys
 import center_lab as c
 import integration_lab as i
 import nexus_lab as n
+import visibility_lab as v
+import sirr_evidence as ev
 
-VERSION = '0.2.1'
+VERSION = '0.2.2'
 
 
 def main(argv=None):
@@ -24,6 +26,8 @@ def main(argv=None):
         sub.add_parser(name).add_argument('bundle',type=Path)
     e=sub.add_parser('evidence'); e.add_argument('bundle',type=Path); e.add_argument('url')
     q=sub.add_parser('compare'); q.add_argument('bundle',type=Path); q.add_argument('baseline',type=Path)
+    sub.add_parser('visibility').add_argument('source',type=Path)
+    q=sub.add_parser('visibility-compare'); q.add_argument('baseline',type=Path); q.add_argument('current',type=Path)
     for name in ('search','export'):
         q=sub.add_parser(name); q.add_argument('bundle',type=Path)
         q.add_argument('--rule',default=''); q.add_argument('--prefix',default=''); q.add_argument('--observed',choices=('all','yes','no'),default='all')
@@ -52,6 +56,8 @@ def main(argv=None):
         elif x.action=='verify-engine': result=i.verify(x.bundle)
         elif x.action=='evidence': result=c.detail(x.bundle,x.url)
         elif x.action=='compare': result=n.compare(x.bundle,x.baseline)
+        elif x.action=='visibility': result=v.assess(ev.read_json(x.source))
+        elif x.action=='visibility-compare': result=v.compare(ev.read_json(x.baseline),ev.read_json(x.current))
         else:
             result=c.search(x.bundle,x.rule,x.prefix,x.observed,x.status,x.after,x.limit)
             if x.action=='export':
@@ -59,7 +65,7 @@ def main(argv=None):
                 result={'exported_rows':len(result['rows']),'next_after':result['next_after']}
         print(json.dumps(result,indent=2,allow_nan=False))
         return 3 if result.get('state')=='unknown' else 0
-    except (OSError,ValueError,TypeError,KeyError,RuntimeError,ImportError,sqlite3.Error) as exc:
+    except (OSError,ValueError,TypeError,KeyError,RuntimeError,ImportError,RecursionError,sqlite3.Error) as exc:
         print('Workstation operation failed: '+str(exc),file=sys.stderr); return 2
 
 
