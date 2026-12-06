@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.21.0 — detached report authentication development build**
+**Version 0.22.0 — offline release engineering development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -568,6 +568,30 @@ Signing through the CLI requires an interactive, non-echoed passphrase prompt. T
 Use stable, trusted local directories with no concurrent mutation while signing, verifying or consuming reports; this is not hardened against malicious local filesystem races. The module checks the signature and listed report contents, not whether the underlying observations are true, complete, fresh or authorized. It does not sign raw inputs that are absent from the bundle, establish organizational identity, provide trusted timestamps, prevent replay, implement revocation/key rotation, or integrate with a hardware key. No production signing key is provisioned.
 
 Complete local verification on Linux/Python 3.13.5 with cryptography 46.0.4: all 332 tests passed (312 existing plus 20 new trust tests), with zero failures, errors or skips. The twelve initially missing test files were recovered and checked byte-for-byte using SHA-256 Git blob hashes. All 43 Python source and test files, pyproject.toml and LICENSE matched the pull-request revision. The complete suite executed in 1.500 seconds in this local environment. Two offline wheel builds with fixed SOURCE_DATE_EPOCH matched byte for byte on the same toolchain. The base wheel installed in a clean environment and all 20 command help checks passed; cryptographic tests used the existing local dependency. No independent security review, cross-platform reproducibility, formal registry publication or live-site validation is claimed.
+
+
+## SIRR RELEASE — offline wheel inspection and reproducibility
+
+Version 0.22.0 adds a restricted SIRR pure-Python wheel inspector. It reads bounded ZIP data without extracting, installing or executing the inspected package. It verifies archive member allowlists, member types, unique names, RECORD membership, SHA-256 digests, lengths, package metadata, top-level modules and console-script mapping. An independently obtained expected archive digest can be supplied. The inspector rejects traversal paths, duplicate entries, symbolic-link entries and unsupported archive types. This is not a general-purpose wheel validator or a guarantee that code is safe. See the [Python wheel specification](https://packaging.python.org/en/latest/specifications/binary-distribution-format/).
+
+```sh
+sirr-release inspect sirr_web_audit-0.22.0-py3-none-any.whl --output inventory.json
+sirr-release inspect sirr_web_audit-0.22.0-py3-none-any.whl --sbom --output sbom.cdx.json
+sirr-release compare build-a/sirr_web_audit-0.22.0-py3-none-any.whl build-b/sirr_web_audit-0.22.0-py3-none-any.whl --output comparison.json
+```
+
+Use `--expected-sha256` with a digest independently trusted by the operator. A maliciously rebuilt wheel can have a consistent RECORD; a successful RECORD check alone is not authenticity. The restricted format accepts flat sirr_ Python modules and the expected six metadata/license files, with 16 MB archive, 32 MB declared expanded total, 8 MB per member and 256 member limits. These are input bounds, not a hardened process sandbox. Use a stable trusted local filesystem. Output is exclusive-create. Comparison exit codes: 0 identical archive, 1 different archives, 2 rejected input or operational error. Inspection exit 0 means the supported checks passed, not that the wheel is safe to install.
+
+The CycloneDX 1.6 export records the wheel component, its hash and declared requirement strings and explicitly marks the composition incomplete. It does not resolve optional or transitive dependencies, inventory installed packages or scan vulnerabilities. External schema validation of the export remains outstanding. See [CycloneDX](https://cyclonedx.org/specification/overview/).
+
+Reproduce the controlled build from a reviewed source checkout with the same Python and build tooling, a fixed SOURCE_DATE_EPOCH, and separate clean build directories:
+
+```sh
+export SOURCE_DATE_EPOCH=1796520000
+python -m pip wheel --no-build-isolation --no-deps --no-index --wheel-dir /path/to/output .
+```
+
+Local verification: all 353 tests passed (21 new) on Linux/Python 3.13.5 with the existing cryptography dependency. Two clean local wheel builds with setuptools 82.0.1 produced identical 74,114-byte archives (SHA-256 721f26b42483b9eac476634d0f761ff536f4864c4331b5a1bef9e1184782b67e). The inspector checked 27 entries, 21 modules and 21 console scripts. The base wheel installed in a clean environment; all 21 CLI help checks and an installed inspector invocation passed. Local artifact inventory, comparison and build-input manifest were generated. No cross-platform or independently authenticated build provenance, vulnerability audit, complete SBOM, formal release/tag or registry publication is claimed. No additional runtime dependency, network expansion or production change.
 
 
 ## Testing
