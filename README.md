@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.16.0 — trusted local Chromium fixture acquisition development build**
+**Version 0.17.0 — offline performance regression development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -438,6 +438,55 @@ The input HTML plus assets is bounded to 512,000 UTF-8 bytes, the rendered HTML 
 Actual validation: Linux/Python 3.13.5, Playwright 1.57.0, Chromium 144.0.7559.96. A trusted self-contained synthetic fixture produced detected title, description, heading, JSON-LD, HTML/text fingerprint and internal-link changes; two intercepted HTTP requests were aborted and one WebSocket was locally mocked without a server connection. Zero page-error events were observed. The test environment required explicit unsandboxed execution of the trusted fixture only; sandbox-enabled execution was not validated. An initial WebSocket close callback hung and was replaced with local message handling, after which the fixture completed. No live navigation or OS-level isolation guarantee is claimed.
 
 All 236 offline tests passed, including 16 new unit tests. A base v0.16.0 wheel was built and installed in a clean virtual environment, with all 15 CLI help checks passing; the optional browser extra was tested in the existing local environment, not installed in the clean environment. Live browser acquisition, enforced OS-level isolation, complete replay integration, cross-platform validation, and independent security review remain outstanding.
+
+
+## SIRR PERFORMANCE — repeat-run laboratory observations and regression gates
+
+Version 0.17.0 analyzes caller-supplied performance observations without making network requests or launching a browser. It computes medians, minima, maxima and observation coverage, and evaluates configurable absolute median budgets and maximum absolute increases in medians relative to a baseline.
+
+Example input (use genuine observed values and accurate capture labels):
+
+```json
+{
+  "schema": "sirr-performance-input/1",
+  "root": "https://example.com/",
+  "profile": {
+    "browser": "Chromium version",
+    "environment": "test machine and configuration",
+    "scenario": "repeatable test scenario",
+    "mode": "laboratory",
+    "viewport": "1280x720",
+    "cache": "fresh context",
+    "method": "capture methodology"
+  },
+  "runs": [
+    {"id":"1","metrics":{"fixture_script_ms":5,"dom_nodes":4},"resources":[]},
+    {"id":"2","metrics":{"fixture_script_ms":6,"dom_nodes":4},"resources":[]},
+    {"id":"3","metrics":{"fixture_script_ms":5,"dom_nodes":4},"resources":[]}
+  ]
+}
+```
+
+Example policy:
+
+```json
+{
+  "schema": "sirr-performance-policy/1",
+  "min_runs": 3,
+  "maximum": {"fixture_script_ms": 40, "dom_nodes": 10},
+  "max_increase": {"fixture_script_ms": 10}
+}
+```
+
+```sh
+sirr-performance current.json --policy policy.json --baseline baseline.json --output performance-report.json
+```
+
+Supported direct metrics: ttfb_ms, fcp_ms, lcp_ms, inp_ms, cls, load_ms, fixture_script_ms and dom_nodes. Optional resources are lists of objects with duration_ms and transfer_bytes fields, each numeric or null; the analyzer derives resource_entries, observed_transfer_bytes and slowest_resource_ms from supplied entries only. A missing or null list remains unknown, whereas an explicitly empty list has zero observed entries and zero observed transfer bytes, with no slowest duration. Browser transfer sizes can be zero for reasons other than zero network activity. These are not total page weight guarantees.
+
+A budget requires all runs to supply the relevant metric and meet the minimum run count. Baseline comparison additionally requires matching normalized root and exact capture profile labels. Matching labels are not proof of identical test conditions. Unknown measurements never pass a required check. A failed check takes precedence over unknown; exit codes are 0 for pass, 1 for fail, 3 for unknown, 2 for execution/input error. Bounds: 30 runs per input, 2,000 supplied resource records per input, 8 MB canonical JSON limit. Output is exclusive-create. Input and policy fingerprints establish consistency, not authenticity. The engine does not independently calculate or verify Core Web Vitals, field performance, statistical significance, or search ranking. The browser timing experiment was separate from the distributed analyzer.
+
+Local verification on Linux/Python 3.13.5: 255 offline tests passed (19 new). In a separate trusted self-contained offline Chromium 144.0.7559.96 experiment, using five runs per condition and fresh browser contexts, deliberately introducing a longer busy loop increased the measured median script duration from 5 ms to 25 ms. The 40 ms absolute budget passed and the 10 ms increase budget failed (observed 20 ms increase). This demonstrates regression gate behavior, not real-world website speed or Core Web Vitals. The fixture used explicit unsandboxed local Chromium execution with request interception and offline emulation, not an OS security sandbox. No untrusted content or live navigation. The base wheel installed in a clean local virtual environment and all 16 CLI help checks passed. Live measurements, automated field metrics, cross-platform execution and independent security review remain outstanding.
 
 
 ## Testing
