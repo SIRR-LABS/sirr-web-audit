@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0 (candidate)
+
+- Add optional Ed25519 detached manifest authentication, encrypted private PEM loading, independent public-key verification, exclusive signature output and separate quality-gate reporting.
+- Add 20 adversarial and integration tests. Local partial regression: 126 tests passed (106 existing and 20 new). Complete historical suite still requires execution before merge.
+- Two controlled offline wheel builds matched byte for byte; 20 installed CLI help checks passed. No production key, mandatory runtime dependency, workflow or infrastructure change.
+
 ## 0.20.0
 
 - Add central sirr CLI for reusable offline project configuration, integrated correlation, static HTML summaries and JSON report bundles with unsigned SHA-256 manifests.
