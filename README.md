@@ -675,3 +675,16 @@ Exit codes: `0` = primary response 2xx, `1` = primary response non-2xx, `2` = in
 MIT, copyright 2026 SIRR LABS. This applies to this standalone utility only.
 
 [Official website](https://sirr.network/) · [Engineering services](https://sirr.network/services) · [Research and insights](https://sirr.network/insights)
+
+
+## ENGINE integrity assurance (development candidate)
+
+The bounded ENGINE now checks local queue, journal and resource accounting before taking ownership of a ready job and before exporting its observations. The new read-only audit command also runs SQLite quick_check:
+
+```sh
+sirr-engine job.db audit
+```
+
+The audit checks supported origin and URL scope, depth and request budgets, root identity, observed status and retained HTML, recomputed byte/link totals, journal/page correspondence, prior successful robots preflight records, terminal backpressure and uncertain reservations. It neither repairs nor replays jobs. It verifies local logical consistency, not original HTTP delivery, authorization, authenticity or the content of historical robots policies; those policy bodies are not retained by ENGINE. A running job may be active or interrupted. Use trusted local databases, preferably while quiescent; transitional running states can be rejected. A passing audit is not approval to run an unauthorized crawl. No schema migration, public request budget increase, transport changes or production deployment.
+
+All 424 core tests (ten new) and 107 separate laboratory tests passed locally on Linux/Python 3.13.5 in 3.632 s and 5.581 s, respectively. The new tests use disposable SQLite databases and mocked transport: valid pause/resume, unknown and interrupted outcomes, missing preflight records, mismatched statuses, resource accounting, cross-origin queue entries, missing database and terminal server backpressure. Invalid-state fixtures were rejected before fetch invocation, and the database bytes remained unchanged. No live-site integration or independent security review is claimed.
