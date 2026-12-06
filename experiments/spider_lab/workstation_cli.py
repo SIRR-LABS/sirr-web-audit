@@ -9,7 +9,7 @@ import center_lab as c
 import integration_lab as i
 import nexus_lab as n
 
-VERSION = '0.1.0'
+VERSION = '0.2.0'
 
 
 def main(argv=None):
@@ -19,6 +19,7 @@ def main(argv=None):
     b=sub.add_parser('build'); b.add_argument('source',type=Path); b.add_argument('bundle',type=Path)
     b.add_argument('--rendered',type=Path); b.add_argument('--root')
     b=sub.add_parser('import-engine'); b.add_argument('source',type=Path); b.add_argument('bundle',type=Path)
+    b=sub.add_parser('import-job'); b.add_argument('database',type=Path); b.add_argument('bundle',type=Path)
     for name in ('verify','verify-engine','desktop'):
         sub.add_parser(name).add_argument('bundle',type=Path)
     e=sub.add_parser('evidence'); e.add_argument('bundle',type=Path); e.add_argument('url')
@@ -37,6 +38,7 @@ def main(argv=None):
             root=tk.Tk(); c.Center(root,x.bundle); root.mainloop(); return 0
         if x.action=='build': result=n.build(x.source,x.bundle,rendered=x.rendered,root=x.root)
         elif x.action=='import-engine': result=i.build(x.source,x.bundle)
+        elif x.action=='import-job': result=i.import_job(x.database,x.bundle)
         elif x.action=='verify': result=n.verify(x.bundle)
         elif x.action=='verify-engine': result=i.verify(x.bundle)
         elif x.action=='evidence': result=c.detail(x.bundle,x.url)
