@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- Add offline assurance runner with explicit failed, skipped, empty and discovery-error gate handling and machine-readable results.
+- Add eight tests; all 106 tests passed locally on Linux/Python 3.13.5. Verify all 22 archive files against the tested Git commit.
+- Preserve GitHub Actions restrictions, branch protection, existing engine modules and standard-library runtime. No network expansion or production changes.
+- Document verification limitations and security boundaries in ASSURANCE.md.
+
 ## 0.7.0
 
 - Add 32 evidence-linked diagnostic rules, public and security profiles, optional search-AI policy, explicit unknown/not-applicable states and configurable gates.

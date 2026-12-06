@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.7.0 — evidence-linked diagnostics development build**
+**Version 0.8.0 — offline assurance development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -190,6 +190,16 @@ JSON output includes the full findings and the source evidence digest. The SARIF
 The diagnostic catalog is guided by [MDN HTTP header documentation](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/), [Google Search Central](https://developers.google.com/search/docs/) and the [OASIS SARIF 2.1.0 standard](https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html). The thresholds and severity assignments are project policy, not official security ratings. The existing capture has limitations: no rendered JavaScript, limited robots parser, no complete CSP or structured-data validation, no external canonical verification, no recursive crawling. A header presence or positive HSTS observation does not establish policy strength. Reports omit raw observed values but include the target URL; keep sensitive reports private.
 
 Exit codes: 0 = configured gate passed, 1 = gate failed, 2 = input or output error. Output files are created exclusively and are never overwritten. The full offline suite now passes 98 tests, including 14 new diagnostic tests. Live network integration, independent security review and real-world rule calibration remain outstanding.
+
+## SIRR ASSURANCE — offline verification
+
+Version 0.8.0 adds a standard-library test runner that reports actual local test results and fails the gate on empty suites, skipped tests, expected failures, discovery errors or unsuccessful tests.
+
+```sh
+python sirr_assurance.py --output assurance.json
+```
+
+All 106 tests passed on Linux/Python 3.13.5 in the verified development archive. Cross-platform execution, live integration and independent security review remain outstanding. GitHub Actions stays disabled; the runner does not sandbox test code. See [ASSURANCE.md](ASSURANCE.md) for verification evidence, exit codes and security boundaries.
 
 ## Testing
 
