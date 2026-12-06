@@ -73,6 +73,85 @@ def job(db):
     return j
 
 
+
+@contextmanager
+def read_tx(path):
+    with closing(sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro', uri=True, timeout=5)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute('PRAGMA query_only=ON')
+        db.execute('PRAGMA trusted_schema=OFF')
+        with db:
+            db.execute('BEGIN')
+            if db.execute('PRAGMA user_version').fetchone()[0] != 14:
+                raise ValueError('Unsupported execution database')
+            yield db
+
+
+def audit_state(db):
+    """Check bounded local job invariants in the caller's transaction."""
+    j = job(db)
+    root = j['root']; robots = 'https://' + urlsplit(root).netloc + '/robots.txt'
+    def require(condition, message):
+        if not condition:
+            raise ValueError('Execution integrity: ' + message)
+    require(root != robots, 'invalid root')
+    require(j['state'] in ('ready','running','stopped'), 'invalid state')
+    require((isinstance(j['token'],str) and bool(j['token'])) if j['state']=='running' else j['token'] is None, 'invalid ownership marker')
+    require(j['reason'] is None if j['state']=='running' else j['reason'] in (None,'step_limit') if j['state']=='ready' else j['reason'] in ('queue_exhausted','request_budget','robots_blocked_root','server_backpressure','resource_budget','capture_error'), 'invalid stop reason')
+    rows = db.execute('SELECT * FROM queue ORDER BY url LIMIT 25').fetchall()
+    journal = db.execute('SELECT * FROM journal ORDER BY id LIMIT 26').fetchall()
+    require(1 <= len(rows) <= j['budget']-1 and len(journal)<=j['budget'], 'request or queue budget')
+    pages = {}; size = links = 0
+    for q in rows:
+        url, state, status, body = q['url'], q['state'], q['status'], q['html']
+        require(isinstance(url,str) and c.safe_url(url)==url and d.origin(url)==d.origin(root) and url!=robots, 'queue scope')
+        require(type(q['depth']) is int and 0<=q['depth']<=j['depth'], 'queue depth')
+        require(state in ('pending','blocked','inflight','unknown','observed'), 'queue state')
+        require((type(status) is int and 100<=status<=599) if state=='observed' else status is None, 'queue status')
+        if body is not None:
+            require(state=='observed' and status==200 and isinstance(body,str), 'HTML without successful observation')
+            length=len(body.encode('utf-8'))
+            require(length<=c.BODY_LIMIT, 'body budget')
+            size+=length; parser=d.Page(); parser.feed(body); parser.close()
+            links+=len(parser.links)+len(parser.canonicals)
+        pages[url]=q
+    require(root in pages and pages[root]['depth']==0, 'root missing')
+    require(size==j['html_bytes'] and size<=c.TOTAL_HTML and links==j['links'] and links<=d.MAX_LINKS, 'retained resource accounting')
+    attempted=set(); policy=False; pending=0; uncertain=0
+    for pos, entry in enumerate(journal,1):
+        url, kind, outcome, status = entry['url'], entry['kind'], entry['outcome'], entry['status']
+        require(entry['id']==pos and kind in ('robots','page') and outcome in ('observed','reserved','unknown'), 'journal identity or state')
+        require((type(status) is int and 100<=status<=599) if outcome=='observed' else status is None, 'journal status')
+        if outcome!='observed':
+            require(pos==len(journal), 'unsettled request is not final')
+            require(j['state']=='running' if outcome=='reserved' else j['state']=='stopped' and j['reason']=='capture_error', 'unsettled job state')
+            pending+=outcome=='reserved'; uncertain+=outcome=='unknown'
+        if kind=='robots':
+            require(url==robots and (outcome!='observed' or status==200), 'robots identity or status')
+            policy=outcome=='observed'
+        else:
+            require(policy and url in pages and url not in attempted, 'page reservation without preflight or duplicate')
+            attempted.add(url); q=pages[url]
+            require(q['state']==('inflight' if outcome=='reserved' else outcome) and q['status']==status, 'journal/queue mismatch')
+            if status in (429,503):
+                require(pos==len(journal) and (j['state']=='running' or (j['state']=='stopped' and j['reason']=='server_backpressure')), 'backpressure not terminal')
+    require(attempted=={url for url,q in pages.items() if q['state'] in ('observed','unknown','inflight')}, 'unaccounted page observation')
+    if j['state']=='ready':
+        require(not pending and not uncertain and j['budget']-len(journal)>=2 and any(q['state']=='pending' for q in rows), 'invalid resume state')
+    return {'schema':'sirr-engine-audit/1','integrity':'pass','root':root,'state':j['state'],
+            'budget':j['budget'],'requests_reserved':len(journal),'page_reservations':len(attempted),
+            'unsettled_reservations':pending,'unknown_outcomes':uncertain,'html_bytes':size,'links':links,
+            'queue':{state:sum(q['state']==state for q in rows) for state in ('pending','blocked','inflight','unknown','observed')},
+            'note':'Local logical consistency only; running may be active or interrupted. No proof of delivery, authorization or policy provenance.'}
+
+
+def audit(path):
+    with read_tx(path) as db:
+        if db.execute('PRAGMA quick_check').fetchall()[0][0]!='ok':
+            raise ValueError('SQLite integrity check failed')
+        return audit_state(db)
+
+
 def owned(db, token):
     j = job(db)
     if j['state'] != 'running' or j['token'] != token:
@@ -110,6 +189,7 @@ def run(path, *, authorized=False, steps=5, fetcher=c.fetch_one, sleeper=time.sl
     token = uuid.uuid4().hex
     with tx(path) as db:
         j = job(db)
+        audit_state(db)
         if j['state'] != 'ready':
             raise ValueError('Job is not ready; interrupted jobs are never automatically replayed')
         if j['budget'] - db.execute('SELECT count(*) FROM journal').fetchone()[0] < 2:
@@ -208,7 +288,8 @@ def run(path, *, authorized=False, steps=5, fetcher=c.fetch_one, sleeper=time.sl
 
 
 def export(path):
-    with tx(path) as db:
+    with read_tx(path) as db:
+        audit_state(db)
         j = job(db)
         rows = db.execute("SELECT url,status,html FROM queue WHERE state IN ('observed','unknown','inflight') OR url=? ORDER BY url", (j['root'],)).fetchall()
         return {'schema':'sirr-discovery-input/1','root':j['root'],'pages':[dict(r) for r in rows],
@@ -225,6 +306,7 @@ def main(argv=None):
     init = sub.add_parser('init'); init.add_argument('root'); init.add_argument('--budget',type=int,default=25); init.add_argument('--depth',type=int,default=2); init.add_argument('--delay',type=int,default=2); init.add_argument('--frontier',type=Path)
     go = sub.add_parser('run'); go.add_argument('--authorized',action='store_true'); go.add_argument('--steps',type=int,default=5)
     sub.add_parser('status')
+    sub.add_parser('audit')
     out = sub.add_parser('export'); out.add_argument('--output',type=Path,required=True)
     a = p.parse_args(argv)
     try:
@@ -234,6 +316,8 @@ def main(argv=None):
             result=run(a.database,authorized=a.authorized,steps=a.steps)
         elif a.command == 'status':
             result=status(a.database)
+        elif a.command == 'audit':
+            result=audit(a.database)
         else:
             result=export(a.database)
             with a.output.open('x',encoding='utf-8') as stream:
