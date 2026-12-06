@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0
+
+- Add evidence-linked remediation portfolios, transparent topic prioritization, page profiles, explicit coverage gaps, historical count changes and executive JSON/HTML reports.
+- All 399 local tests passed (20 new). Installed three-URL synthetic demo grouped nine observations into six remediation topics, detected two failing gates and recorded coverage gaps.
+- Two controlled 81,861-byte wheel builds matched byte for byte; 23 installed CLI help checks and digest/RECORD inspection passed. No added dependencies, workflows or production changes. Intelligence output is not automatically signed.
+
 ## 0.24.0
 
 - Reject JSON floating-point overflow in shared evidence and COMMAND readers, enforce integer bundle byte counts, and reject non-finite benchmark percentage changes.

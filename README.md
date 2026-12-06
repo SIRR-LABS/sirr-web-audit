@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.24.0 — defensive resilience development build**
+**Version 0.25.0 — evidence-linked intelligence development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -626,6 +626,20 @@ python sirr_assurance.py --output assurance.json
 All 379 local tests passed (10 new; zero failures, errors or skips) on Linux/Python 3.13.5 in 3.496 seconds. The locally built 77,581-byte v0.24.0 wheel installed in a clean environment, all 22 CLI help checks passed, and installed wheel inspection succeeded. Package SHA-256: d81a884fb2c9d3abfc167b9e5501fc9068e9eaa443296db6ff3825c0dc9fd626. This particular wheel was built once; binary reproducibility for this version was not retested.
 
 These are controlled local tests on disposable databases, not evidence of power-loss durability, hostile database safety, distributed exactly-once delivery, exhaustive fuzzing or production recovery. Interrupted crawl jobs remain fail-closed for operator review; no automatic recovery or replay is added. No live network requests, production changes, increased crawl budgets, independent security certification or cross-platform testing are claimed.
+
+
+## SIRR INTELLIGENCE PRO — evidence-linked remediation portfolio
+
+Use an existing COMMAND project configuration to produce a deterministic offline intelligence report with grouped remediation topics, affected URLs, observation counts by inherited priority, page profiles, explicit evidence coverage, historical count changes and supplied performance-policy checks. Each task refers to zero-based group indices in the retained correlation evidence. Tasks sort by inherited high/review/unknown priority, added known observation counts, affected page count, and topic. This is a transparent review heuristic, not a business-impact model or an automatic remediation engine. The JSON retains the correlation evidence and project/input fingerprints; the HTML is a bounded, escaped executive summary.
+
+```sh
+sirr-intelligence-pro project.json --output intelligence.json
+sirr-intelligence-pro project.json --format html --output executive.html
+```
+
+The command uses the existing project input limits, outputs at most 32 MB and never overwrites an existing file. Exit codes retain the correlation gate semantics: 0 pass or not requested, 1 fail, 3 unknown, 2 operational/input error. A failure gate may still produce a valid report. A lack of findings is not evidence of site health. HTML-unobserved URLs, unresolved link edges and unknown observations are recorded separately; optional input availability is reported. Historical count changes are scoped to matching root and page sets, and incomplete coverage is explicitly flagged. Counts cannot prove individual defects were fixed or introduced. The intelligence JSON is separate from the existing signed COMMAND bundle format and is not automatically authenticated.
+
+All 399 local tests passed (20 new) on Linux/Python 3.13.5 in 3.543 seconds. The installed command processed a three-URL synthetic project, grouping nine observations into six remediation topics, detecting both a snapshot regression and an exceeded performance budget, and recording one unobserved HTML URL and one unresolved link edge. JSON and self-contained HTML were generated. Two clean local wheel builds with fixed SOURCE_DATE_EPOCH produced identical 81,861-byte archives, SHA-256 8e48ec22bafd10eea28ffaaf3de2b6e47d248aed9634123da71ab2d5a3e69387. All 23 installed CLI help checks and wheel digest/RECORD inspection passed. No new dependencies, live collection, ranking predictions, complete compliance claims, production changes or independent validation are introduced.
 
 
 ## Testing
