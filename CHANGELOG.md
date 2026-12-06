@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.0
+
+- Reject JSON floating-point overflow in shared evidence and COMMAND readers, enforce integer bundle byte counts, and reject non-finite benchmark percentage changes.
+- Add ten source-only failure-injection and defensive regression tests: actual process exits, transactional rollback, committed lease retention, uncertain crawl reservation retention, and four-thread claim/settlement of 257 synthetic URLs.
+- All 379 local tests passed on Linux/Python 3.13.5. Base wheel installed; 22 CLI help checks and package inspection passed. No new mandatory dependencies, production changes, live network tests or formal release publication.
+
 ## 0.23.0
 
 - Add repeatable bounded synthetic frontier and correlation workloads, exact queue membership and result fingerprints, wall/CPU timing, separate traced Python memory trials and median regression gates.
