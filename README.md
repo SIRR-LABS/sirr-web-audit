@@ -675,3 +675,46 @@ Exit codes: `0` = primary response 2xx, `1` = primary response non-2xx, `2` = in
 MIT, copyright 2026 SIRR LABS. This applies to this standalone utility only.
 
 [Official website](https://sirr.network/) · [Engineering services](https://sirr.network/services) · [Research and insights](https://sirr.network/insights)
+
+
+## ENGINE integrity assurance (development candidate)
+
+The bounded ENGINE now checks local queue, journal and resource accounting before taking ownership of a ready job and before exporting its observations. The new read-only audit command also runs SQLite quick_check:
+
+```sh
+sirr-engine job.db audit
+```
+
+The audit checks supported origin and URL scope, depth and request budgets, root identity, observed status and retained HTML, recomputed byte/link totals, journal/page correspondence, prior successful robots preflight records, terminal backpressure and uncertain reservations. It neither repairs nor replays jobs. It verifies local logical consistency, not original HTTP delivery, authorization, authenticity or the content of historical robots policies; those policy bodies are not retained by ENGINE. A running job may be active or interrupted. Use trusted local databases, preferably while quiescent; transitional running states can be rejected. A passing audit is not approval to run an unauthorized crawl. No schema migration, public request budget increase, transport changes or production deployment.
+
+All 424 core tests (ten new) and 107 separate laboratory tests passed locally on Linux/Python 3.13.5 in 3.632 s and 5.581 s, respectively. The new tests use disposable SQLite databases and mocked transport: valid pause/resume, unknown and interrupted outcomes, missing preflight records, mismatched statuses, resource accounting, cross-origin queue entries, missing database and terminal server backpressure. Invalid-state fixtures were rejected before fetch invocation, and the database bytes remained unchanged. No live-site integration or independent security review is claimed.
+
+
+## Paired release candidate — v0.27.0
+
+This draft core package was built and installed with the companion workstation v0.2.0 from PR #27. The core audit and export changes are unchanged from the tested assurance implementation. All 424 core and 113 laboratory source tests passed together in the combined checkout. Both wheels were built twice identically under the same Linux/Python 3.13.5 toolchain; all 48 wheel RECORD entries and 25 installed command help checks passed. The installed workstation directly imported a mocked-transport ENGINE database, verified its nested bundles, preserved an unknown status and left the source database SHA-256 unchanged. The core candidate wheel is 87,261 bytes (SHA-256 16097c1a8c2a2416cd91ad7e14fb2fce6e09223a7279fbdc67abe7385dbc73e3). Both PRs remain drafts and must be reviewed together before release. Main is still v0.26.0; no public-network expansion, independent review, or full installed regression suite is claimed.
+
+
+## Bounded HTTPS response-framing assurance
+
+The collector now checks explicit framing for retained HTTP 200 HTML and plain-text bodies. Fixed-length responses must match their declared length; duplicate or malformed lengths, conflicting Content-Length and Transfer-Encoding, unsupported encoding and declared oversized bodies are refused. Chunked responses continue to use Python's HTTP parser and the existing body bound; truncated chunk data is rejected. Close-delimited bodies are intentionally refused because a disconnect cannot distinguish completion from truncation. This restricts compatibility with some valid servers. Full chunk trailer syntax/size validation and end-to-end request deadlines are not provided. Explicit response cleanup supplements connection cleanup.
+
+Fifteen additional tests use actual Python HTTPResponse parsing of local byte streams with mocked connections. They verify truncation and framing errors, body bounds, rejection of truncated robots policy before any page request, preservation of unknown ENGINE observations and cleanup. All 439 core and 116 laboratory source tests passed locally (3.606 s and 5.461 s). Separately, a generated loopback TLS fixture delivered 24 pages and one robots response, each exactly once, with all 5,011 response-body bytes matched to the expected fixture content and certificate/hostname verification enabled. The fixture exercised the new body reader, not production DNS or scheduling. No public website requests were made. Public limits, authorization, DNS policy, robots policy and transport pacing remain unchanged. Existing candidate wheels predate this patch and are not updated by this source-only draft.
+
+
+## Cooperative request lifecycle and run admission limits
+
+ENGINE run now accepts a local cancellation callback (Python API) and an optional integer max_run_seconds (1–3600). The CLI exposes --max-run-seconds. Checks occur before and after the existing pacing sleep, before reserving the next robots or page request. A reservation is still persisted before transport starts. A clean pause retains observations and can leave a ready job with reason cancelled or run_deadline; exhaustion of queue or request budget takes precedence. Resume requires explicit authorization and a fresh robots preflight. In-flight interrupts retain the existing fail-closed behavior. No automatic replay or recovery is introduced.
+
+This is cooperative admission control, not a hard request or wall-clock deadline. Pacing sleep, database lock acquisition, DNS, transport, parsing and final settlement may extend elapsed time beyond the admission target. The callback must be fast and reliable; it is not a signal handler or an in-flight socket cancellation mechanism. CLI cancellation via Ctrl+C retains the existing interruption behavior. The local database schema is unchanged, but older audited versions may reject the new ready-state reason values. Use matching candidate code for pause/resume.
+
+Eight new local tests passed, including a fake monotonic clock, cancellation before requests and after robots, budget precedence, and preservation of an interrupted reservation. The full recovered source checkout ran 447 core tests in 3.684 s and 116 workstation laboratory tests in 6.260 s on Linux/Python 3.13.5, with no failures or errors. Existing public request cap, authorization, scope, pacing and transport policy remain unchanged. No new public requests or production deployment. Previously packaged candidate wheels do not include this source patch; rebuild and qualify before distribution.
+
+
+## Shared origin coordination — opt-in source-only candidate
+
+The new sirr_origin_guard module coordinates cooperating ENGINE runs through a separate local SQLite database bound to one normalized HTTPS origin. It requires explicit authorization, validates the job with ENGINE audit, durably acquires exclusive ownership and charges the maximum planned run allowance before invoking the existing bounded engine. Only clean, audited completion refunds unused allowance; clean runs that reserved attempts retain the hold during a conservative 30-second cross-job cooldown. Backpressure, denied robots policy, resource/capture errors block the guard; unexpected interruptions and uncertain settlements retain the hold. There is no lease expiry, automatic replay or reset operation. A read-only status reports the guard's lifetime charged attempts, capped at 25, including robots preflights. Individual job limits remain unchanged.
+
+This is an optional Python API, not yet included in the wheel or exposed through a CLI or desktop. The guard is a cooperative coordination mechanism, not a global or tamper-resistant rate limiter: only runs using the same trusted guard database are counted, earlier unguarded requests are not included, and aliases/shared IP addresses are not correlated. Use a quiescent trusted workspace with no concurrent unguarded access or external database changes. Unexpected errors may require manual incident review; no recovery procedure is provided. The cooldown is not a hard execution deadline. No larger live crawling capacity is claimed.
+
+Ten new tests passed locally using disposable databases and mocked HTTP transport and sleep. The concurrent test rejected a second same-origin job while the first held the guard; twelve independent jobs consumed 24 reservations and a thirteenth was refused before fetch invocation. Backpressure and interrupted reservations prevented subsequent guarded runs. All 457 core source tests passed in 4.561 s and all 116 laboratory source tests passed in 5.646 s on Linux/Python 3.13.5. The 30-second cooldown invocation was tested with a mock, not a real elapsed-time trial. No public requests, new dependencies, packaging changes or production deployment.
