@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sirr-web-audit"
-version = "0.23.0"
+version = "0.24.0"
 description = "Local-first website intelligence and evidence toolkit by SIRR LABS"
 readme = {text = "Development build: authorized website inspection, offline evidence and URL work planning. See the repository README for usage and limitations.", content-type = "text/plain"}
 requires-python = ">=3.10"
