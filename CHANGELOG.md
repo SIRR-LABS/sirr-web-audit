@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.0
+
+- Add offline restricted-profile JSON-LD diagnostics against a trusted caller-supplied vocabulary graph, with class inheritance, term checks and advisory domain/range findings.
+- Add evidence paths, vocabulary/input fingerprints, explicit unsupported-context observations and bounded processing. No remote context resolution or general JSON-LD expansion.
+- Add 18 tests; complete 220-test offline suite passed on Linux/Python 3.13.5 using synthetic fixtures. Official complete vocabulary release compatibility remains unverified.
+- Build and install v0.15.0 wheel locally; verify 14 CLI help entry points. No new runtime dependencies, workflow or production changes.
+
 ## 0.14.0
 
 - Add persistent bounded crawl execution database, durable request reservations, single-job ownership, explicit pause/resume and discovery snapshot export.

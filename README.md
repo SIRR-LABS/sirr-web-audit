@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.14.0 — persistent controlled crawl execution development build**
+**Version 0.15.0 — offline vocabulary diagnostics development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -392,6 +392,23 @@ Each attempt is reserved durably before waiting and sending. A reservation does 
 The 100,000-URL FRONTIER benchmark remains an offline queue benchmark. This engine does not crawl 100,000 URLs, execute parallel network requests, or guarantee a complete site inventory. Live network integration, a shared origin-level scheduler across jobs, independent security review and cross-platform execution remain outstanding. Use only on agreed scopes; no unattended scheduling is activated.
 
 The complete offline suite passed 202 tests on Linux/Python 3.13.5, including 16 new execution-engine tests with mocked transport. The v0.14.0 wheel was built and installed locally in a clean virtual environment; all 13 installed CLI entry points passed help smoke tests. No new runtime dependencies or registry publication.
+
+
+## SIRR SCHEMA — offline vocabulary-based structured-data diagnostics
+
+Version 0.15.0 compares a restricted JSON-LD profile against a caller-supplied, trusted local Schema.org-style vocabulary graph. It consumes existing discovery-compatible HTML snapshots without fetching arbitrary remote contexts.
+
+```sh
+sirr-schema snapshot.json --vocabulary vocabulary.json --output schema-report.json
+```
+
+From a source checkout, use `python sirr_schema.py` instead. Obtain and review a vocabulary separately from [Schema.org developer resources](https://schema.org/docs/developers.html). The supported input is a JSON object containing an `@graph` array of class/property definitions with Schema.org IDs, explicit `rdfs:Class` or `rdf:Property` types, and optional `rdfs:subClassOf`, `schema:domainIncludes` and `schema:rangeIncludes` relationships expressed as ID objects or arrays of ID objects. The importer recognizes the documented compact vocabulary prefixes and corresponding absolute IRIs as literal conventions; it does not process the vocabulary's context. Only trusted, compatible graphs should be supplied. A complete official vocabulary release was not available locally during verification, so release-format compatibility and comprehensive coverage remain unverified.
+
+The page analyzer supports simple Schema.org context strings and absolute Schema.org term IRIs. Custom contexts, unresolved prefixes and unsupported JSON-LD keywords are reported as unknown; no remote context is retrieved, and no general JSON-LD expansion or RDF inference is performed. Class inheritance is traversed with cycle protection. Missing vocabulary terms and typed-object domain/range mismatches are advisory findings rather than hard schema failures. Text, URL, reference and untyped values are not comprehensively range-validated. Schema.org domain/range expectations are intentionally flexible; see the [data model](https://schema.org/docs/datamodel.html) and [JSON-LD 1.1 specification](https://www.w3.org/TR/json-ld11/).
+
+The report includes input, vocabulary and HTML fingerprints, page observation states, vocabulary counts, finding IDs, severities and JSON-pointer-style paths. The vocabulary graph is bounded to 10,000 records, with existing input and semantic observation limits. Output is exclusive-create; existing files are never overwritten. Exit code 0 means report generation completed, not that the page is valid or eligible for rich results. Exit code 2 indicates an execution/input error.
+
+All 220 offline tests passed on Linux/Python 3.13.5, including 18 new tests with synthetic vocabulary and HTML fixtures. The v0.15.0 wheel built and installed locally in a clean virtual environment, and all 14 CLI entry points passed help smoke tests. No new runtime dependencies or network access. Full JSON-LD processing, complete vocabulary integration, cross-page entity resolution, search-engine-specific rich-result policies, live integration, cross-platform testing and independent security assessment remain outstanding.
 
 
 ## Testing
