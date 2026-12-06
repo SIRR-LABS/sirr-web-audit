@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.0
+
+- Add bounded local SQLite assessment history, root-bound project IDs, payload integrity checks, scoped count trends, and combined portfolio JSON/HTML reports.
+- All 414 local core tests passed (399 historical plus 15 Observatory tests), with zero failures, errors or skips. Recovered all 17 missing test files with exact Git blob hash matches. Two controlled 85,847-byte wheel builds were identical. Separately, all 74 experimental SPIDER laboratory tests passed. Installed six-assessment, three-project synthetic demo, 24 CLI help checks and wheel inspection passed. No additional mandatory dependencies, workflows or production changes.
+
 ## 0.25.0
 
 - Add evidence-linked remediation portfolios, transparent topic prioritization, page profiles, explicit coverage gaps, historical count changes and executive JSON/HTML reports.

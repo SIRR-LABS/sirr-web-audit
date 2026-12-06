@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.25.0 — evidence-linked intelligence development build**
+**Version 0.26.0 — local multi-project observatory development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -640,6 +640,23 @@ sirr-intelligence-pro project.json --format html --output executive.html
 The command uses the existing project input limits, outputs at most 32 MB and never overwrites an existing file. Exit codes retain the correlation gate semantics: 0 pass or not requested, 1 fail, 3 unknown, 2 operational/input error. A failure gate may still produce a valid report. A lack of findings is not evidence of site health. HTML-unobserved URLs, unresolved link edges and unknown observations are recorded separately; optional input availability is reported. Historical count changes are scoped to matching root and page sets, and incomplete coverage is explicitly flagged. Counts cannot prove individual defects were fixed or introduced. The intelligence JSON is separate from the existing signed COMMAND bundle format and is not automatically authenticated.
 
 All 399 local tests passed (20 new) on Linux/Python 3.13.5 in 3.543 seconds. The installed command processed a three-URL synthetic project, grouping nine observations into six remediation topics, detecting both a snapshot regression and an exceeded performance budget, and recording one unobserved HTML URL and one unresolved link edge. JSON and self-contained HTML were generated. Two clean local wheel builds with fixed SOURCE_DATE_EPOCH produced identical 81,861-byte archives, SHA-256 8e48ec22bafd10eea28ffaaf3de2b6e47d248aed9634123da71ab2d5a3e69387. All 23 installed CLI help checks and wheel digest/RECORD inspection passed. No new dependencies, live collection, ranking predictions, complete compliance claims, production changes or independent validation are introduced.
+
+
+## SIRR OBSERVATORY — multi-project history (v0.26.0)
+
+Keep an append-only assessment history through the CLI in a trusted local SQLite database. Each record is generated from an offline COMMAND project configuration using INTELLIGENCE PRO, with a stable project slug bound to its original normalized root. Records retain the full intelligence report and SHA-256 payload digest. Portfolio export lists the latest assessment for each project, its historical assessment IDs and gate states, coverage gaps, scoped count trends, and a combined remediation queue. Retrieve a specific assessment by ID for its full retained evidence.
+
+```sh
+sirr-observatory portfolio.db init
+sirr-observatory portfolio.db record project-a project.json
+sirr-observatory portfolio.db portfolio --output portfolio.json
+sirr-observatory portfolio.db portfolio --format html --output portfolio.html
+sirr-observatory portfolio.db get 1 --output assessment.json
+```
+
+The database permits up to 32 projects, 200 assessments, 8 MB per payload and 64 MB total stored payload bytes. Concurrent writes serialize capacity checks using a SQLite immediate transaction. Reports never overwrite existing outputs. Count comparisons use the latest two assessments, require matching scope, analyzer versions and vocabulary fingerprint, and refuse to classify incomplete coverage. Recorded timestamps represent insertion time, not capture time. Report hashes do not authenticate evidence or database metadata. Trusted local workspace only; no tenant isolation, backup or restore service, scheduled acquisition, live crawling, ranking prediction or measured business-impact claim. Gate states are reported, not aggregated into a health score; CLI success denotes operation success, not a passed quality gate.
+
+Full validation: the 17 missing historical test files were recovered from the pinned GitHub revision and matched their SHA-256 Git blob hashes. All 414 core tests passed on Linux/Python 3.13.5 in 3.464 seconds, without failures, errors or skips. Two controlled local v0.26.0 wheel builds using setuptools 82.0.1 and SOURCE_DATE_EPOCH=1796520000 matched byte-for-byte (85,847 bytes; SHA-256 44d617b762ead0467eb60fb5416575e9d43bc042f5e29c383919f24d57fce82d). The full 74-test experimental SPIDER suite also passed separately in 5.443 seconds; it remains a separate laboratory project, not packaged live crawling capability. Clean base wheel installation, all 24 installed CLI help checks, archive digest/RECORD inspection and an installed six-assessment, three-project synthetic demonstration passed. The demo showed one decreased count, two increased counts and an explicitly unknown trend across separate projects. No new mandatory dependencies or production changes.
 
 
 ## Testing
