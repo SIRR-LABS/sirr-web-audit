@@ -136,6 +136,8 @@ def compare(current, baseline, maximum):
     now, old = median(current), median(baseline)
     comparable = all(current[k]==baseline[k] for k in ('config','profile','result')) and current['config']['repeats']>=3
     delta = (now/old-1)*100 if comparable else None
+    if delta is not None and not math.isfinite(delta):
+        raise ValueError('Elapsed-time ratio exceeds numeric range')
     return {'schema':'sirr-benchmark-comparison/1','gate':'unknown' if delta is None else 'fail' if delta>maximum else 'pass',
             'median_increase_pct':delta,'max_increase_pct':maximum,'note':'Caller-supplied timings; exact workload/result/profile match and at least three runs required; not a significance test.'}
 

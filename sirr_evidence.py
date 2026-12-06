@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import html
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -33,13 +34,20 @@ def reject_constant(value):
     raise ValueError('Non-finite JSON constant: ' + value)
 
 
+def finite_float(value):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError('Non-finite JSON number')
+    return number
+
+
 def read_json(path):
     with Path(path).open('rb') as stream:
         raw = stream.read(MAX_INPUT + 1)
     if len(raw) > MAX_INPUT:
         raise ValueError('Input exceeds 8 MB')
     return json.loads(raw.decode('utf-8'), object_pairs_hook=unique_object,
-                      parse_constant=reject_constant)
+                      parse_constant=reject_constant, parse_float=finite_float)
 
 
 def canonical(value):
