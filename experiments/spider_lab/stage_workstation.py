@@ -12,7 +12,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "sirr-workstation"
-version = "0.2.0"
+version = "0.2.1"
 description = "Experimental offline SIRR evidence workstation"
 requires-python = ">=3.10"
 license = "MIT"
