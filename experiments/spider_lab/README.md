@@ -84,3 +84,18 @@ The copy command uses SQLite backup into a new exclusive path, requires a valid 
 All 31 combined local integration tests passed, including eight new FORTRESS tests. A real child process downloaded a fixture page over verified HTTPS, signaled a deterministic post-fetch barrier, and was forcibly killed before settlement. The ten previously committed page bodies and their observed fingerprint survived; four reserved requests remained uncertain. A subsequent run refused to start before creating a server or issuing requests. The audit rejected digest, session-state and byte-count tampering; it refused to copy an interrupted or stopped job and preserved existing destination files.
 
 The actual prior 100,000-page ULTRA database was audited again without network requests: 100,000 verified observations, four sessions, zero pending/uncertain/failed/undiscovered pages, 21,866,647 stored response bytes, SQLite integrity ok. A separately created 41,541,632-byte SQLite snapshot passed the same logical audit. Single local measurements: audit 0.807961 seconds; copy plus re-verification 1.743642 seconds. This does not demonstrate power-loss durability or distributed exactly-once execution. The production-facing crawler, main branch and pending Observatory regression gate remain unchanged.
+
+
+## Phase V — TITAN indexed technical intelligence
+
+The titan_lab.py experiment reads a clean trusted ULTRA fixture database, validates it through FORTRESS, and builds a separate exclusive SQLite index of observed pages, normalized first titles and descriptions, declaration counts, heading/language cues, distinct directed fixture links and shortest observed root-link depth (bounded to 64). It fingerprints indexed source observations and re-audits the source after building. Twelve static review queries supply counts and up to five sample paths per rule; the index retains full page and edge records. Missing declarations are review cues, not automatic SEO errors. Unobserved targets are not broken links. Exact duplicates are not semantic similarity. Outside-fixture references are counted but never contacted.
+
+```sh
+python -m unittest -v
+python titan_lab.py ultra.db titan.db --output titan.json
+python titan_lab.py ultra.db titan-html.db --format html --output titan.html
+```
+
+Use fresh destination paths in a quiescent trusted local workspace. Analysis accepts at most the ULTRA fixture bounds and one million distinct edges, with per-body parsing bounded by the existing fixture body limit. The index is not a security boundary for hostile databases. Failed output generation may leave an incomplete report file; do not treat its existence as a successful analysis.
+
+All 40 combined local integration tests passed (nine new, 4.881 s). The actual previously collected 100,000-page local HTTPS dataset was indexed in 7.141000883 s including source audits and index integrity checking. The separate SQLite index occupied 28,405,760 bytes; it contains 100,000 pages and 199,999 distinct directed internal edges. All observed pages were reachable within depth nine, with zero unobserved internal target edges. The fixture had no title duplicates and deliberately lacks descriptions and canonical declarations. The original database SHA-256 remained unchanged (18f837c9bcf4d423ad096b8fd7648b89ed91fe6f513e478a37758b69600bd6fe). No new network requests were needed for this measured analysis. The synthetic site has simple generated bodies and a regular graph; these figures do not demonstrate real-world SEO accuracy, arbitrary site support, browser rendering, adaptive concurrency, general URL resolution or public-web crawling speed. The protected main branch, packaged crawler, and pending Observatory regression gate remain unchanged.
