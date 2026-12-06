@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.0
+
+- Add repeatable bounded synthetic frontier and correlation workloads, exact queue membership and result fingerprints, wall/CPU timing, separate traced Python memory trials and median regression gates.
+- All 369 local tests passed (16 new). Three 100,000-URL frontier runs had zero duplicate claims and median end-to-end duration 2.896888 s; three 250-page correlation runs had median 0.088248 s. Synthetic offline measurements only.
+- Two controlled 77,461-byte wheel builds matched exactly; all 22 CLI help checks, installed benchmark and wheel inspection passed. No added dependencies, workflow or production changes.
+
 ## 0.22.0
 
 - Add restricted offline wheel inspection with SHA-256 pinning, RECORD verification, archive safety checks, metadata and console-script inventory, and reproducibility comparison.
