@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sirr-web-audit"
+version = "0.13.0"
+description = "Local-first website intelligence and evidence toolkit by SIRR LABS"
+readme = {text = "Development build: authorized website inspection, offline evidence and URL work planning. See the repository README for usage and limitations.", content-type = "text/plain"}
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "SIRR LABS"}]
+dependencies = []
+
+[project.urls]
+Homepage = "https://sirr.network/"
+Repository = "https://github.com/SIRR-LABS/sirr-web-audit"
+
+[project.scripts]
+sirr-audit = "sirr_web_audit:main"
+sirr-evidence = "sirr_evidence:main"
+sirr-intelligence = "sirr_intelligence:main"
+sirr-terminal = "sirr_terminal:main"
+sirr-sentinel = "sirr_sentinel:main"
+sirr-analytics = "sirr_analytics:main"
+sirr-diagnostics = "sirr_diagnostics:main"
+sirr-discovery = "sirr_discovery:main"
+sirr-crawl = "sirr_crawl:main"
+sirr-semantics = "sirr_semantics:main"
+sirr-render = "sirr_render:main"
+sirr-frontier = "sirr_frontier:main"
+
+[tool.setuptools]
+py-modules = ["sirr_web_audit", "sirr_evidence", "sirr_intelligence", "sirr_terminal", "sirr_sentinel", "sirr_analytics", "sirr_diagnostics", "sirr_discovery", "sirr_crawl", "sirr_semantics", "sirr_render", "sirr_frontier"]
