@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0
+
+- Add offline per-page metadata, heading structure, language declaration and normalized duplicate metadata observations over discovery snapshots.
+- Extract literal JSON-LD types, typed IDs, context terms and explicit ID relationships without context expansion or identity resolution.
+- Add six evidence-linked guidance identifiers, input fingerprints and resource budgets.
+- Add 16 offline tests; complete 157-test suite passed on Linux/Python 3.13.5. No dependencies, network expansion, workflows or production changes.
+
 ## 0.10.0
 
 - Add explicitly authorized, bounded same-origin HTTPS snapshot collection compatible with the discovery manifest.
