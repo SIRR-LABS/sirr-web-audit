@@ -92,7 +92,7 @@ def main(argv=None):
     b.add_argument('--settle-ms',type=int,default=200); b.add_argument('--mode',choices=('inline','replay'),default='inline')
     b.add_argument('--allow-unsandboxed',action='store_true')
     sub.add_parser('verify').add_argument('output',type=Path)
-    x=p.parse_args()
+    x=p.parse_args(argv)
     try:
         result=build(x.source,x.output,trusted=x.trusted_fixture,browser_path=x.browser_path,
                      settle_ms=x.settle_ms,mode=x.mode,allow_unsandboxed=x.allow_unsandboxed) if x.action=='build' else verify(x.output)
