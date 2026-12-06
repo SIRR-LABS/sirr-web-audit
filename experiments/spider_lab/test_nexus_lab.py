@@ -24,7 +24,7 @@ class NexusTests(unittest.TestCase):
 
     def test_verify_and_evidence(self):
         path,r=self.bundle('a')
-        self.assertEqual(r['pages'],2); self.assertEqual(len(r['rules']),18)
+        self.assertEqual(r['pages'],2); self.assertEqual(len(r['rules']),25)
         self.assertEqual(n.verify(path)['input_sha256'],r['input_sha256'])
         row=n.issues(path,'atlas:robots_noindex')[0]
         self.assertEqual(row['url'],'https://example.com/'); self.assertEqual(row['status'],200)
@@ -69,7 +69,7 @@ class NexusTests(unittest.TestCase):
         src=self.root/'crawl.db'; u.initialize(src,7); u.run(src,4,500)
         original=n.fingerprint(src); target=self.root/'fixture'; r=n.build(src,target,True)
         self.assertEqual(n.fingerprint(src),original)
-        self.assertEqual(len(r['rules']),28); self.assertEqual(r['issue_rows'],14)
+        self.assertEqual(len(r['rules']),35); self.assertEqual(r['issue_rows'],14)
         self.assertEqual(r['affected_pages'],7); self.assertTrue(r['comparable_coverage'])
         rows=n.issues(target,'titan:description_missing',2)
         next_rows=n.issues(target,'titan:description_missing',2,rows[-1]['url'])
