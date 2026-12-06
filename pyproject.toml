@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sirr-web-audit"
-version = "0.15.0"
+version = "0.16.0"
 description = "Local-first website intelligence and evidence toolkit by SIRR LABS"
 readme = {text = "Development build: authorized website inspection, offline evidence and URL work planning. See the repository README for usage and limitations.", content-type = "text/plain"}
 requires-python = ">=3.10"
@@ -12,6 +12,9 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "SIRR LABS"}]
 dependencies = []
+
+[project.optional-dependencies]
+browser = ["playwright==1.57.0"]
 
 [project.urls]
 Homepage = "https://sirr.network/"
@@ -32,6 +35,7 @@ sirr-render = "sirr_render:main"
 sirr-frontier = "sirr_frontier:main"
 sirr-engine = "sirr_engine:main"
 sirr-schema = "sirr_schema:main"
+sirr-render-pro = "sirr_render_pro:main"
 
 [tool.setuptools]
-py-modules = ["sirr_web_audit", "sirr_evidence", "sirr_intelligence", "sirr_terminal", "sirr_sentinel", "sirr_analytics", "sirr_diagnostics", "sirr_discovery", "sirr_crawl", "sirr_semantics", "sirr_render", "sirr_frontier", "sirr_engine", "sirr_schema"]
+py-modules = ["sirr_web_audit", "sirr_evidence", "sirr_intelligence", "sirr_terminal", "sirr_sentinel", "sirr_analytics", "sirr_diagnostics", "sirr_discovery", "sirr_crawl", "sirr_semantics", "sirr_render", "sirr_frontier", "sirr_engine", "sirr_schema", "sirr_render_pro"]

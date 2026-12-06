@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0
+
+- Add opt-in trusted local Chromium fixture execution and DOM capture, integrated raw/render comparison, observed request interception, WebSocket mocking and explicit limits.
+- Validate inline mode with local Chromium 144.0.7559.96 and Playwright 1.57.0; detect dynamic metadata, headings, JSON-LD and links, two aborted requests and one mocked WebSocket. Experimental URL replay remains unverified because of managed navigation policy. Sandbox-enabled execution and OS isolation remain unverified.
+- Add 16 tests; complete 236-test offline suite passed on Linux/Python 3.13.5. Add optional browser dependency and fifteenth CLI entry point. Build/install base wheel locally and verify all CLI help commands.
+- No live crawling expansion, GitHub Actions workflow or production changes.
+
 ## 0.15.0
 
 - Add offline restricted-profile JSON-LD diagnostics against a trusted caller-supplied vocabulary graph, with class inheritance, term checks and advisory domain/range findings.

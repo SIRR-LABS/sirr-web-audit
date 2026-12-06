@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.15.0 — offline vocabulary diagnostics development build**
+**Version 0.16.0 — trusted local Chromium fixture acquisition development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -409,6 +409,35 @@ The page analyzer supports simple Schema.org context strings and absolute Schema
 The report includes input, vocabulary and HTML fingerprints, page observation states, vocabulary counts, finding IDs, severities and JSON-pointer-style paths. The vocabulary graph is bounded to 10,000 records, with existing input and semantic observation limits. Output is exclusive-create; existing files are never overwritten. Exit code 0 means report generation completed, not that the page is valid or eligible for rich results. Exit code 2 indicates an execution/input error.
 
 All 220 offline tests passed on Linux/Python 3.13.5, including 18 new tests with synthetic vocabulary and HTML fixtures. The v0.15.0 wheel built and installed locally in a clean virtual environment, and all 14 CLI entry points passed help smoke tests. No new runtime dependencies or network access. Full JSON-LD processing, complete vocabulary integration, cross-page entity resolution, search-engine-specific rich-result policies, live integration, cross-platform testing and independent security assessment remain outstanding.
+
+
+## SIRR RENDER PRO — trusted local Chromium fixture acquisition
+
+Version 0.16.0 adds actual JavaScript execution and DOM capture for explicitly trusted local HTML fixtures, with integration into the existing raw/rendered comparison engine. The base package remains dependency-free; browser execution uses the optional, locally tested Playwright 1.57.0 extra and a separately installed Chromium browser. Review the browser and dependencies before installation. No browser is automatically downloaded by the module.
+
+Use a disposable, restricted OS environment without credentials or private files. The Chromium sandbox is requested by default. Browser offline emulation, request interception, WebSocket mocking and service-worker blocking are not OS-level network/process isolation. Never execute untrusted HTML, scripts or arbitrary website captures. See [Playwright network documentation](https://playwright.dev/python/docs/network) and [browser context documentation](https://playwright.dev/python/docs/api/class-browsercontext).
+
+Example trusted fixture JSON:
+
+```json
+{
+  "schema": "sirr-render-fixture/1",
+  "root": "https://example.com/",
+  "html": "<h1>Before</h1><script>document.querySelector('h1').textContent='After'; document.title='Rendered';</script>"
+}
+```
+
+```sh
+sirr-render-pro fixture.json --trusted-fixture --output rendered-report.json
+```
+
+From source use `python sirr_render_pro.py`. The default inline mode loads only the supplied HTML into an about:blank document; the root is an analysis label, not the actual browser origin. Experimental `--mode replay` accepts up to 32 caller-supplied same-origin textual assets with url, mime and body fields, served by intercepted GET requests only. This mode has routing unit tests but was not validated end-to-end because the local managed Chromium policy blocks URL navigation. Do not disable or bypass managed browser policy. No live website requests are intentionally issued in either mode.
+
+The input HTML plus assets is bounded to 512,000 UTF-8 bytes, the rendered HTML to 1 MB, the observed routing-event budget to 128, and settling delay to 0–2,000 ms. Exceeding an observed event budget rejects the capture; this is not a hard bound on all browser activity. Launch/navigation timeouts are not an overall execution deadline or memory limit. Use an external process supervisor and restricted OS environment for testing. Reports contain synthetic HTTP status, captured DOM, browser version, fixture fingerprint, observed routing counts, page-error count and raw/render comparison. Existing output files are never overwritten; an error can leave an empty/incomplete output file.
+
+Actual validation: Linux/Python 3.13.5, Playwright 1.57.0, Chromium 144.0.7559.96. A trusted self-contained synthetic fixture produced detected title, description, heading, JSON-LD, HTML/text fingerprint and internal-link changes; two intercepted HTTP requests were aborted and one WebSocket was locally mocked without a server connection. Zero page-error events were observed. The test environment required explicit unsandboxed execution of the trusted fixture only; sandbox-enabled execution was not validated. An initial WebSocket close callback hung and was replaced with local message handling, after which the fixture completed. No live navigation or OS-level isolation guarantee is claimed.
+
+All 236 offline tests passed, including 16 new unit tests. A base v0.16.0 wheel was built and installed in a clean virtual environment, with all 15 CLI help checks passing; the optional browser extra was tested in the existing local environment, not installed in the clean environment. Live browser acquisition, enforced OS-level isolation, complete replay integration, cross-platform validation, and independent security review remain outstanding.
 
 
 ## Testing
