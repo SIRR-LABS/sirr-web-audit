@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.20.0 — unified offline command development build**
+**Version 0.21.0 candidate — detached report authentication**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -548,6 +548,26 @@ The new directory contains report.json (complete correlation report), report.htm
 Verification checks the two report files against the supplied unsigned manifest and checks the JSON report gate/schema. This detects inconsistent files but does not authenticate the manifest or verify underlying observations, source inputs or the truth of the HTML summary. Input files are bounded to 8 MB each and 32 MB aggregate; report files are capped at 32 MB each after serialization, not a hard process memory limit. Run exit codes: 0 pass or report-only, 1 policy/regression failure, 3 unknown, 2 error. Verify exit codes: 0 integrity pass (even if the report quality gate failed), 2 invalid bundle/error.
 
 All 312 offline tests passed on Linux/Python 3.13.5, including 16 new command tests. A base wheel built and installed locally in a clean environment, with all 19 CLI help checks passing. The installed central command detected a synthetic accessibility regression (exit 1) and verified the resulting bundle (exit 0, report gate fail). No new dependencies, external requests or production changes. Cross-platform verification, independent security assessment, live integration, larger-scale live crawling and formal release distribution remain outstanding.
+
+
+## SIRR TRUST — detached report authentication (v0.21.0 candidate)
+
+The optional trust module signs and verifies the exact bytes of a v0.20 COMMAND bundle manifest using Ed25519 (RFC 8032) with a fixed SIRR domain-separation prefix. It checks the report files against the signed manifest and preserves the quality gate independently of signature authentication. No custom cryptographic primitives are implemented.
+
+Install the optional trust dependency in a reviewed environment, for example from a trusted checkout with `python -m pip install ".[trust]"`. The base installation still has no mandatory third-party runtime dependencies. The trust tests require the optional dependency; locally tested with cryptography 46.0.4.
+
+Use a separately provisioned encrypted Ed25519 private PEM key and independently trusted public PEM key. Keep the private key and its passphrase outside the repository and report bundle, with appropriate file permissions and backup. Do not accept a public key merely because it accompanies an untrusted report. The module does not generate or manage production keys.
+
+```sh
+sirr-trust sign bundle --private-key encrypted-signing-key.pem --signature bundle.sig
+sirr-trust verify bundle --public-key trusted-public-key.pem --signature bundle.sig
+```
+
+Signing through the CLI requires an interactive, non-echoed passphrase prompt. The signature is a detached 64-byte binary file outside the bundle, exclusively created without overwriting. Verification returns the SHA-256 fingerprint of the raw Ed25519 public key and exact manifest, the independent report gate and authentication status. Exit code 0 means the requested signature operation succeeded, not that the engineering quality gate passed. Exit code 2 indicates rejected evidence or an operational error.
+
+Use stable, trusted local directories with no concurrent mutation while signing, verifying or consuming reports; this is not hardened against malicious local filesystem races. The module checks the signature and listed report contents, not whether the underlying observations are true, complete, fresh or authorized. It does not sign raw inputs that are absent from the bundle, establish organizational identity, provide trusted timestamps, prevent replay, implement revocation/key rotation, or integrate with a hardware key. No production signing key is provisioned.
+
+Local candidate verification on Linux/Python 3.13.5: 126 tests passed (106 recovered and hash-matched existing regression tests plus 20 new trust tests). The complete historical 312-test suite was not available in the local runtime; direct clone was blocked by DNS. Full regression execution with the trust extra is a remaining merge gate. Two offline wheel builds with fixed SOURCE_DATE_EPOCH matched byte for byte on the same toolchain. The base wheel installed in a clean environment and all 20 command help checks passed; cryptographic tests used the existing local dependency. No independent security review, cross-platform reproducibility, formal registry publication or live-site validation is claimed.
 
 
 ## Testing
