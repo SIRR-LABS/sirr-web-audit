@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.13.0 — persistent frontier and Python packaging development build**
+**Version 0.14.0 — persistent controlled crawl execution development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -358,6 +358,40 @@ python -m pip wheel --no-build-isolation --no-deps --no-index .
 The package provides twelve CLI commands: sirr-audit, sirr-evidence, sirr-intelligence, sirr-terminal, sirr-sentinel, sirr-analytics, sirr-diagnostics, sirr-discovery, sirr-crawl, sirr-semantics, sirr-render and sirr-frontier. The assurance runner and tests remain source-checkout tools. All twelve installed commands passed a --help smoke test in a clean local virtual environment. The wheel has not been published to PyPI or a GitHub release. Python 3.10+ is declared; this build has been tested on Python 3.13.5/Linux only.
 
 The complete offline source suite passed 186 tests, including 13 new frontier tests. The large-scale live worker integration, complete structured-data validation, browser acquisition, cross-platform execution and independent security assessment remain outstanding.
+
+
+## SIRR ENGINE — persistent controlled crawl execution
+
+Version 0.14.0 connects bounded frontier seed selection to a durable, single-job execution database and exports discovery-compatible snapshots. It reuses the existing pinned public-address HTTPS transport and conservative robots parser. This is a local, sequential development engine, not an unrestricted or distributed crawler.
+
+For a public HTTPS origin you own or have explicit permission to collect:
+
+```sh
+sirr-engine execution.db init https://example.com/ --budget 10 --depth 2 --delay 2
+sirr-engine execution.db run --authorized --steps 2
+sirr-engine execution.db status
+sirr-engine execution.db export --output snapshot.json
+sirr-discovery snapshot.json --output discovery.json
+```
+
+The installed command is available in the v0.14.0 wheel; from a source checkout, replace `sirr-engine` with `python sirr_engine.py`. A job can be resumed after a normal step-limited pause, with explicit authorization and a fresh robots.txt request on every run. Use `init ... --frontier frontier.db` to copy a bounded selection of pending same-origin seeds from a trusted frontier database. This does not claim or settle leases in the frontier; copied seeds start at depth zero, so traversal depth is relative to the seed set.
+
+| Control | Execution boundary |
+|---|---|
+| Durable budget | 2–25 total reserved attempts per job, including all robots preflights and failed or interrupted attempts |
+| Ownership | One active run per database; competing starts refused |
+| Pacing | Sequential; full stored delay before each request, increased by supported robots crawl-delay; no coordination across separate databases or other tools |
+| Robots | Fresh conservative policy each run; blocked root stops execution; blocked candidates are not requested |
+| Scope | Exact HTTPS origin; no redirects, query URLs, credentialed URLs, encoded paths or unsupported path characters |
+| Resource bounds | Existing 256,000-byte body, 800,000-byte aggregate HTML and 10,000 link-observation limits; depth 0–4 |
+| Backpressure | Terminal stop on 429/503 page responses, unsupported robots preflight, transport or parsing errors, or resource exhaustion |
+| Persistence | SQLite request journal, captured status/HTML and transactional queue updates |
+
+Each attempt is reserved durably before waiting and sending. A reservation does not prove a request reached a server. An abrupt interruption leaves the running ownership marker and ambiguous reservation intact; status and export remain available, but automatic replay or force-unlock is deliberately unsupported. After verifying the interrupted process is no longer active, an operator must review the evidence and explicitly establish any new authorized scope and budget. Do not treat a new database as a way to bypass an existing budget. There is no automatic crash recovery or retry of uncertain network activity. The local database must be trusted and protected; captured HTML may contain sensitive content. The socket timeout is eight seconds, not an overall DNS or wall-clock deadline.
+
+The 100,000-URL FRONTIER benchmark remains an offline queue benchmark. This engine does not crawl 100,000 URLs, execute parallel network requests, or guarantee a complete site inventory. Live network integration, a shared origin-level scheduler across jobs, independent security review and cross-platform execution remain outstanding. Use only on agreed scopes; no unattended scheduling is activated.
+
+The complete offline suite passed 202 tests on Linux/Python 3.13.5, including 16 new execution-engine tests with mocked transport. The v0.14.0 wheel was built and installed locally in a clean virtual environment; all 13 installed CLI entry points passed help smoke tests. No new runtime dependencies or registry publication.
 
 
 ## Testing
