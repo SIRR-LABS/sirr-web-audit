@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sirr-web-audit"
-version = "0.13.0"
+version = "0.14.0"
 description = "Local-first website intelligence and evidence toolkit by SIRR LABS"
 readme = {text = "Development build: authorized website inspection, offline evidence and URL work planning. See the repository README for usage and limitations.", content-type = "text/plain"}
 requires-python = ">=3.10"
@@ -30,6 +30,7 @@ sirr-crawl = "sirr_crawl:main"
 sirr-semantics = "sirr_semantics:main"
 sirr-render = "sirr_render:main"
 sirr-frontier = "sirr_frontier:main"
+sirr-engine = "sirr_engine:main"
 
 [tool.setuptools]
-py-modules = ["sirr_web_audit", "sirr_evidence", "sirr_intelligence", "sirr_terminal", "sirr_sentinel", "sirr_analytics", "sirr_diagnostics", "sirr_discovery", "sirr_crawl", "sirr_semantics", "sirr_render", "sirr_frontier"]
+py-modules = ["sirr_web_audit", "sirr_evidence", "sirr_intelligence", "sirr_terminal", "sirr_sentinel", "sirr_analytics", "sirr_diagnostics", "sirr_discovery", "sirr_crawl", "sirr_semantics", "sirr_render", "sirr_frontier", "sirr_engine"]

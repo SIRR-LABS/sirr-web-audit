@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0
+
+- Add persistent bounded crawl execution database, durable request reservations, single-job ownership, explicit pause/resume and discovery snapshot export.
+- Copy bounded pending seeds from the trusted same-origin frontier; do not mutate frontier lease state. Refresh conservative robots policy on every run; enforce cumulative 25-attempt cap, sequential pacing and terminal backpressure handling.
+- Preserve interrupted request reservations without automatic replay; export partial observations for operator review.
+- Add 16 tests; complete 202-test offline suite passed on Linux/Python 3.13.5. Build and install v0.14.0 wheel locally; verify 13 CLI help entry points. No live network testing, new dependencies, workflow or production changes.
+
 ## 0.13.0
 
 - Add local same-origin SQLite frontier with atomic deduplicated enqueue, bounded claims, expiry recovery, stale lease rejection and 100,000 URL capacity.
