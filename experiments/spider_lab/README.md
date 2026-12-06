@@ -67,3 +67,20 @@ python ultra_lab.py ultra.db verify
 Four successive sessions downloaded 25,000 pages each. Reported session durations were 19.122467, 18.752051, 18.670532 and 19.501769 seconds (76.046819 seconds combined, excluding pauses between invocations). Server request counts matched session reservations exactly in all four sessions: 100,000 page GETs plus four robots GETs, zero duplicate page requests, 64 successful TLS connections total. The final read-only database verification confirmed 100,000 observed pages, zero invalid bodies, 21,866,647 stored response bytes matching the job counter, and SQLite integrity_check ok. Five new tests passed, covering clean resume, simulated uncertain state refusal, 503 handling, digest tampering and bounds.
 
 A response delivery timeout interrupted the preceding assistant turn after the third completed session. The saved database was reopened and the fourth session completed, without repeating the earlier 75,000 page downloads. These are single-job controlled results, not public-web speed or a competitor comparison. Generated fixture metadata and counters still occupy memory; only stored-response verification streams rows. No adaptive concurrency, actual process-kill recovery experiment, arbitrary-target HTTPS support, public DNS/IP pinning, general robots parser, strict total deadline or production integration is claimed. The packaged 25-request public crawler and protected main branch remain unchanged. Full v0.26 regression verification remains pending.
+
+
+## Phase IV — FORTRESS incident inspection and verified checkpoint copies
+
+The fortress_lab.py extension provides read-only structural and content validation of trusted local ULTRA databases. It checks the job, session sequence, preflight states, request state invariants, fixture paths, stored byte counts, observed bodies/titles and digests, plus SQLite integrity. It separates pending, uncertain reserved, failed and undiscovered counts and computes a deterministic fingerprint of observed paths and body digests. A running database may be actively executing or interrupted; the audit does not determine process liveness. It never changes request states or replays traffic.
+
+```sh
+python -m unittest -v
+python fortress_lab.py ultra.db audit
+python fortress_lab.py ultra.db copy snapshot.db
+```
+
+The copy command uses SQLite backup into a new exclusive path, requires a valid clean paused or complete checkpoint, then compares the logical audit of the copy and source. It does not assert byte-identical databases, authenticated provenance or equality of every metadata field. Use only in a trusted, quiescent local workspace; never resume from a stale copy after the original job has advanced. No automatic restoration, repair or forced recovery is provided.
+
+All 31 combined local integration tests passed, including eight new FORTRESS tests. A real child process downloaded a fixture page over verified HTTPS, signaled a deterministic post-fetch barrier, and was forcibly killed before settlement. The ten previously committed page bodies and their observed fingerprint survived; four reserved requests remained uncertain. A subsequent run refused to start before creating a server or issuing requests. The audit rejected digest, session-state and byte-count tampering; it refused to copy an interrupted or stopped job and preserved existing destination files.
+
+The actual prior 100,000-page ULTRA database was audited again without network requests: 100,000 verified observations, four sessions, zero pending/uncertain/failed/undiscovered pages, 21,866,647 stored response bytes, SQLite integrity ok. A separately created 41,541,632-byte SQLite snapshot passed the same logical audit. Single local measurements: audit 0.807961 seconds; copy plus re-verification 1.743642 seconds. This does not demonstrate power-loss durability or distributed exactly-once execution. The production-facing crawler, main branch and pending Observatory regression gate remain unchanged.
