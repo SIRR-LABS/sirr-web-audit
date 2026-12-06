@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.0
+
+- Add central sirr CLI for reusable offline project configuration, integrated correlation, static HTML summaries and JSON report bundles with unsigned SHA-256 manifests.
+- Add bundle integrity verification, input/output size limits, exclusive output creation and explicit quality gate exit codes.
+- Add 16 tests; complete 312-test offline suite passed on Linux/Python 3.13.5. Build and install base wheel; verify 19 CLI help checks and installed end-to-end regression and bundle verification.
+- No new dependencies, network expansion, workflows or production changes.
+
 ## 0.19.0
 
 - Add unified offline correlation of discovery, semantics and accessibility observations with optional schema, render and performance integrations.
