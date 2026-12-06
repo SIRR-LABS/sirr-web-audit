@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.23.0 — bounded synthetic benchmark development build**
+**Version 0.24.0 — defensive resilience development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -609,6 +609,23 @@ Each run uses one to five repeats. The optional memory trial is separate from ti
 Measured locally on Linux/Python 3.13.5, SQLite 3.46.1: three 100,000-URL trials with four worker threads each had zero duplicate claims and identical membership, with median end-to-end wall time 2.896888 s (median enqueue 1.706673 s, claim 1.132707 s). Three 10,000-URL trials had median 0.313921 s; separate traced peak 2,735,193 bytes. Three 250-page correlation trials had median 0.088248 s; separate traced peak 1,469,695 bytes. No network requests, live crawling throughput, competitor benchmark, hard process resource bound, settlement stress or independent hardware replication is claimed.
 
 All 369 local tests passed, including 16 new benchmark tests. Two controlled offline wheel builds with fixed SOURCE_DATE_EPOCH produced byte-identical 77,461-byte archives (SHA-256 1f781e9eba65cdd7f5eab8f6d862ab69ba0cf5b4585bd1b8a663cb8e1d81e191). Clean base installation passed all 22 CLI help checks plus an installed benchmark and wheel inspection. No added runtime dependencies or production changes.
+
+
+## SIRR RESILIENCE — defensive fixes and failure-injection assurance
+
+Version 0.24.0 hardens the existing evidence and command JSON readers against floating-point overflow to infinity, including exponent notation, and requires integer byte counts in unsigned COMMAND bundle verification. The benchmark comparison rejects non-finite percentage increases. Existing module schema versions and CLI entry points are retained; no extra mandatory runtime dependencies are introduced.
+
+The ten new source-only resilience tests exercise actual child-process termination during an uncommitted frontier transaction, after a committed lease, and after a durable engine reservation with a simulated fetcher. They verify rollback, committed ownership retention and refusal to replay uncertain crawl requests. A synthetic SQLite trigger injects a failure partway through an enqueue batch; the complete batch rolls back. Four local threads claim and settle 257 distinct synthetic URLs exactly once in the observed trial. Additional tests cover numeric overflow, valid finite numbers, and malformed bundle length types.
+
+Run the full trusted source suite with the optional trust dependency installed:
+
+```sh
+python sirr_assurance.py --output assurance.json
+```
+
+All 379 local tests passed (10 new; zero failures, errors or skips) on Linux/Python 3.13.5 in 3.496 seconds. The locally built 77,581-byte v0.24.0 wheel installed in a clean environment, all 22 CLI help checks passed, and installed wheel inspection succeeded. Package SHA-256: d81a884fb2c9d3abfc167b9e5501fc9068e9eaa443296db6ff3825c0dc9fd626. This particular wheel was built once; binary reproducibility for this version was not retested.
+
+These are controlled local tests on disposable databases, not evidence of power-loss durability, hostile database safety, distributed exactly-once delivery, exhaustive fuzzing or production recovery. Interrupted crawl jobs remain fail-closed for operator review; no automatic recovery or replay is added. No live network requests, production changes, increased crawl budgets, independent security certification or cross-platform testing are claimed.
 
 
 ## Testing
