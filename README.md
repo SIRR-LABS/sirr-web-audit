@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.11.0 — offline semantic metadata development build**
+**Version 0.12.0 — offline rendered snapshot comparison development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -286,6 +286,21 @@ No JSON-LD context is fetched or expanded; literal terms are not resolved or mer
 Exit codes: 0 = analysis completed (findings may exist), 2 = invalid input or output error. Existing files are not overwritten.
 
 The full offline suite passed 157 tests on Linux/Python 3.13.5, including 16 new semantic-analysis tests. No added dependencies or live network requests. Live integration, cross-platform execution and independent security review remain outstanding.
+
+
+## SIRR RENDER — raw versus rendered snapshot comparison
+
+Version 0.12.0 compares two caller-supplied discovery manifests for the same normalized root. The raw manifest may be produced by SIRR CRAWL; the rendered manifest must be supplied by a separately trusted collection process using the same manifest schema. Use comparable capture conditions and record how the rendered HTML was obtained.
+
+```sh
+python sirr_render.py raw.json rendered.json --output render-comparison.json
+```
+
+The report identifies changed, unchanged and unknown page pairs; compares titles, descriptions, heading levels, document language, canonical references and normalized canonical targets, base references, literal JSON-LD observations, approximate text fingerprints and HTML fingerprints; and lists added/removed supported same-origin links. Missing or unsuccessful captures remain unknown rather than being treated as removals. Input fingerprints support consistency checks, not authentication. Each input is bounded by the existing discovery and semantic observation limits and the 8 MB canonical JSON input cap.
+
+This is an **offline comparison engine**, not an automated browser crawler. It does not launch a browser, execute target scripts, download resources, establish computed visibility or claim JavaScript causation. Differences may reflect serialization, capture timing or personalization. It does not compare every JSON-LD property, validate complete schemas, or predict indexing or AI visibility. Exit codes: 0 = comparison completed (including changed or unknown pages), 2 = input/output error. Existing output files are not overwritten.
+
+All 173 offline tests passed on Linux/Python 3.13.5, including 16 new comparison tests. Separately, a trusted self-contained synthetic fixture was rendered with local Chromium 144.0.7559.96 in an offline browser context with request routing blocked. The comparison identified changes to title, description, canonical, heading structure, JSON-LD, text and internal links. No live website navigation was performed. The browser was used for this validation experiment only; the distributed module remains standard-library-only. Automated browser acquisition, browser isolation for untrusted websites, live integration, cross-platform execution and independent security assessment remain outstanding.
 
 
 ## Testing
