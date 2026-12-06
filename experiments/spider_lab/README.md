@@ -188,3 +188,21 @@ ATLAS now supplies 25 fixed review rules; NEXUS exposes 25 supplied-observation 
 ATLAS indexes now use SQLite user_version 2 and report schema sirr-atlas/2. Create a fresh index or bundle from retained observations; direct ATLAS queries reject older indexes. No in-place migration or overwrite. NEXUS comparisons across different engine fingerprints/rule inventories remain unknown. The two new missing-HTML target rules count toward unknown coverage. Existing NEXUS bundles are retained, not rewritten.
 
 All 414 core tests and 96 laboratory tests passed locally (12 additional tests; 4.036 s and 6.519 s respectively). A 10,000-page generated fixture included 100 disjoint two-node cycles, 100 incoming tails and 9,700 self-canonicals. Both expected count assertions passed: 200 cycle members and 300 canonical-hop pages; analysis took 0.711 s. An iterative 100,000-node chain test passed. Re-indexing the prior 100,000-page local fixture observations took 7.217 s (22,667,264-byte index). Re-indexing the prior 20,000-page, 39,900-declaration generated relationship fixture took 2.220 s (10,440,704-byte index); it reported 100 missing reciprocal declarations, 100 hreflang-to-noindex observations and 19,900 pages with supported alternates but no self-reference. The latter is an observed property of the simple two-page pair fixtures, not an independent accuracy benchmark. No public network acquisition, production changes, packaging changes or crawler-cap expansion.
+
+
+## Phase XI — RENDER PRO paired snapshot integration
+
+NEXUS accepts raw and rendered JSONL observations from the same restricted HTTPS origin and exactly matching URL scope, with an explicit root. This reuses the bounded core sirr_render comparison and adds literal generic meta robots and hreflang comparisons via ATLAS. It indexes 17 rendering change/coverage filters alongside 25 raw ATLAS review rules. Existing COMMAND CENTER search and evidence inspection expose both retained captures, line fingerprints and added/removed supported links. Table status and body hash continue to represent the raw capture. Render filters denote changes, not automatically defects; literal changes are not proof of JavaScript causation.
+
+From the v0.26 core checkout with the experimental directory available (or with the v0.26 package installed):
+
+```sh
+python experiments/spider_lab/nexus_lab.py build raw.jsonl paired-bundle --rendered rendered.jsonl --root https://example.com/
+python experiments/spider_lab/nexus_lab.py verify paired-bundle
+python experiments/spider_lab/nexus_lab.py issues paired-bundle render:meta_noindex_added
+python experiments/spider_lab/center_lab.py paired-bundle
+```
+
+Set PYTHONPATH to the core repository root if using an unpackaged checkout. The paired mode retains both inputs and its delta report in the unsigned manifest inventory. The existing core bounds apply: up to 250 pages per input, restricted canonical URL identities (no query strings), core input and link limits, and ATLAS line limits. Missing captures must be represented explicitly (null HTML/status as appropriate); mismatched URL scopes are rejected. Non-observed pairs produce capture_unknown, not invented changes. HTTP header directives are not compared as DOM metadata. Historical paired-bundle comparisons are disabled until a matching capture profile can be established. The existing comparison and bundle integrity limitations apply. No acquisition, browser execution, or network traffic is introduced.
+
+All 414 unchanged core tests and 107 laboratory tests passed locally on Linux/Python 3.13.5 (11 additional tests; 3.658 s and 6.128 s respectively). A 250-page synthetic paired demonstration built a verified bundle in 0.259 s, with 100 changed, 140 unchanged and 10 unknown captures. All five expected count assertions matched: 100 title changes, 100 pages with added links, 25 added meta noindex cues, 10 unknown captures and zero link removals. The original input hashes remained unchanged, and the existing desktop search/detail backend retrieved the expected rows and both observations. This is an offline supplied-snapshot experiment, not a browser benchmark, live website accuracy assessment or independently validated SEO result. No changes to the published core, public crawl capacity, VPS or browser security configuration.
