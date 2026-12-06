@@ -31,6 +31,41 @@ def safe_url(value, base=None):
     return address
 
 
+
+def read_body(response, headers):
+    """Retain bounded, explicitly framed identity bodies, not partial captures."""
+    if response.msg.defects:
+        raise ValueError('Malformed response headers')
+    if headers.get('content-encoding', 'identity').strip().lower() != 'identity':
+        raise ValueError('Unsupported content encoding')
+    length = headers.get('content-length')
+    transfer = headers.get('transfer-encoding')
+    if length is not None and transfer is not None:
+        raise ValueError('Conflicting response framing')
+    if transfer is not None:
+        if transfer.strip().lower() != 'chunked' or not response.chunked:
+            raise ValueError('Unsupported transfer encoding')
+        body = response.read(BODY_LIMIT + 1)
+    elif length is not None:
+        # Bound the numeric field before conversion; reject duplicate lengths.
+        if not re.fullmatch(r'[0-9]{1,10}', length.strip()):
+            raise ValueError('Invalid Content-Length')
+        expected = int(length)
+        if expected > BODY_LIMIT:
+            raise ValueError('Response body exceeds limit')
+        if response.length != expected:
+            raise ValueError('Inconsistent Content-Length')
+        body = response.read(expected)
+        if len(body) != expected:
+            raise ValueError('Truncated response body')
+    else:
+        # A disconnect cannot be distinguished from a complete close-delimited body.
+        raise ValueError('Explicit response framing required')
+    if len(body) > BODY_LIMIT:
+        raise ValueError('Response body exceeds limit')
+    return body
+
+
 def fetch_one(address, timeout):
     """One GET, validated public DNS, pinned IP, verified TLS, no redirects."""
     if safe_url(address) != address:
@@ -38,6 +73,7 @@ def fetch_one(address, timeout):
     u = urlsplit(address)
     addresses = w.public_addresses(u.hostname, 443)
     conn = w.PinnedHTTPS(u.hostname, 443, addresses[0], timeout)
+    response = None
     try:
         conn.request('GET', u.path, headers={'User-Agent': AGENT, 'Accept-Encoding': 'identity', 'Connection': 'close'})
         response = conn.getresponse()
@@ -47,14 +83,14 @@ def fetch_one(address, timeout):
             headers[key] = headers.get(key, '') + (', ' if key in headers else '') + value
         body = b''
         if response.status == 200 and headers.get('content-type', '').split(';')[0].strip().lower() in ('text/html', 'text/plain'):
-            if headers.get('content-encoding', 'identity').lower() != 'identity':
-                raise ValueError('Unsupported content encoding')
-            body = response.read(BODY_LIMIT + 1)
-            if len(body) > BODY_LIMIT:
-                raise ValueError('Response body exceeds limit')
+            body = read_body(response, headers)
         return w.Response(address, response.status, headers, body)
     finally:
-        conn.close()
+        try:
+            if response is not None:
+                response.close()
+        finally:
+            conn.close()
 
 
 def robots_policy(response):
