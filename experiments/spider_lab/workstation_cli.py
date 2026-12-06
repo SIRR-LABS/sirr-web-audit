@@ -9,7 +9,7 @@ import center_lab as c
 import integration_lab as i
 import nexus_lab as n
 
-VERSION = '0.2.0'
+VERSION = '0.2.1'
 
 
 def main(argv=None):
@@ -35,7 +35,16 @@ def main(argv=None):
         if x.action=='desktop':
             n.verify(x.bundle)
             import tkinter as tk
-            root=tk.Tk(); c.Center(root,x.bundle); root.mainloop(); return 0
+            root=None
+            try:
+                root=tk.Tk(); c.Center(root,x.bundle); root.mainloop()
+                return 0
+            except tk.TclError as exc:
+                raise RuntimeError('Desktop unavailable: '+str(exc)) from exc
+            finally:
+                if root is not None:
+                    try: root.destroy()
+                    except tk.TclError: pass
         if x.action=='build': result=n.build(x.source,x.bundle,rendered=x.rendered,root=x.root)
         elif x.action=='import-engine': result=i.build(x.source,x.bundle)
         elif x.action=='import-job': result=i.import_job(x.database,x.bundle)
