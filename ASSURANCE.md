@@ -1,20 +1,24 @@
-# SIRR Assurance
+# SIRR Assurance — offline development verification
 
-The development assurance workflow verifies the existing offline test suite and CLI entry points on Linux, Windows and macOS, across Python 3.11–3.14. It runs on pull requests targeting main, pushes to main, and manual dispatch.
+Run from a trusted checkout with Python 3.10 or newer:
 
-## Security and scope
+```sh
+python sirr_assurance.py --output assurance.json
+```
 
-- Workflow permissions are limited to repository contents read.
-- Checkout credentials are not persisted. GitHub-owned actions are pinned to full commit SHAs.
-- Jobs use explicit runner images, bounded timeouts and a non-fail-fast matrix.
-- The aggregate Assurance gate succeeds only when every matrix job succeeds.
-- No deployment, secret access, production scanning or publication is part of this workflow.
-- No new Python package dependencies are installed.
+Without --output, the JSON summary is printed to stdout. Test progress is written to stderr. Existing output files are never overwritten. Exit codes: 0 = gate passed, 1 = test gate failed, 2 = input/output or setup error. Interrupted execution can leave an incomplete output file; do not accept an incomplete report.
 
-## Evidence and release policy
+The runner discovers the repository's unittest suite and rejects zero tests, skipped tests, expected failures, discovery errors and unsuccessful results. It reports actual test counts and the local Python/OS environment. Only execute tests from a trusted, reviewed checkout: the runner does not sandbox test code or enforce a network firewall.
 
-A configured matrix is not proof of compatibility. Record the actual completed workflow run and its commit before claiming support. Offline synthetic tests do not establish real-world detection accuracy, live integration reliability, or independent security assurance.
+## Security boundaries
 
-After a successful initial run, an administrator should consider requiring the stable **Assurance gate** check in the existing SIRR-MAIN-PROTECTION ruleset. This workflow does not modify branch protection; until the rule is configured, a failed check may not prevent merging.
+- Keep GitHub Actions disabled under the existing organization policy; no Actions workflow is included.
+- Do not weaken branch protection, enable deploy keys, create personal access tokens, change production infrastructure or disclose private systems and credentials.
+- Make changes on a separate branch, verify test results and published file integrity, then use a protected pull request with squash merging.
+- Keep the runtime standard-library-only unless a new dependency is explicitly reviewed.
 
-The existing v0.7.0 engine is unchanged by this assurance stage.
+## Verification and release policy
+
+The eight new assurance tests passed in an isolated local Linux/Python 3.13.5 environment. The 98 previously reported tests were not rerun during this change because a complete local checkout was unavailable. The combined suite must be executed before merging. Cross-platform compatibility, live integration and independent security review remain unverified.
+
+Local JSON results are not signed or authenticated and do not establish real-world accuracy or a security certification. The existing v0.7.0 engine is unchanged.
