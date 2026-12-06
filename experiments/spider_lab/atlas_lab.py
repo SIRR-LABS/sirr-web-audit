@@ -32,6 +32,13 @@ RULES={
     'hreflang_conflicting_label': "EXISTS (SELECT 1 FROM relations r WHERE r.source=pages.url AND r.kind='alternate' AND r.label_valid=1 AND r.target IS NOT NULL GROUP BY r.label HAVING count(DISTINCT r.target)>1)",
     'hreflang_unobserved': "EXISTS (SELECT 1 FROM relations r LEFT JOIN pages t ON t.url=r.target WHERE r.source=pages.url AND r.kind='alternate' AND r.external=0 AND r.target IS NOT NULL AND (t.url IS NULL OR t.status IS NULL))",
     'hreflang_return_missing': "EXISTS (SELECT 1 FROM relations r JOIN pages t ON t.url=r.target WHERE r.source=pages.url AND r.kind='alternate' AND r.label_valid=1 AND t.observed=1 AND t.base_seen=0 AND r.target<>r.source AND NOT EXISTS (SELECT 1 FROM relations q WHERE q.source=t.url AND q.kind='alternate' AND q.target=r.source AND q.label_valid=1))",
+    'canonical_cycle': "EXISTS (SELECT 1 FROM canonical_cycles c WHERE c.url=pages.url)",
+    'canonical_target_html_unknown': "EXISTS (SELECT 1 FROM relations r JOIN pages t ON t.url=r.target WHERE r.source=pages.url AND r.kind='canonical' AND t.status BETWEEN 200 AND 299 AND t.observed=0)",
+    'hreflang_non_success': "EXISTS (SELECT 1 FROM relations r JOIN pages t ON t.url=r.target WHERE r.source=pages.url AND r.kind='alternate' AND r.label_valid=1 AND t.status NOT BETWEEN 200 AND 299)",
+    'hreflang_noindex': "EXISTS (SELECT 1 FROM relations r JOIN pages t ON t.url=r.target WHERE r.source=pages.url AND r.kind='alternate' AND r.label_valid=1 AND t.noindex=1)",
+    'hreflang_target_html_unknown': "EXISTS (SELECT 1 FROM relations r JOIN pages t ON t.url=r.target WHERE r.source=pages.url AND r.kind='alternate' AND r.label_valid=1 AND t.status BETWEEN 200 AND 299 AND t.observed=0)",
+    'hreflang_external': "EXISTS (SELECT 1 FROM relations r WHERE r.source=pages.url AND r.kind='alternate' AND r.label_valid=1 AND r.external=1)",
+    'hreflang_self_missing': "EXISTS (SELECT 1 FROM relations r WHERE r.source=pages.url AND r.kind='alternate' AND r.label_valid=1 AND r.target IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM relations q WHERE q.source=pages.url AND q.kind='alternate' AND q.label_valid=1 AND q.target=pages.url)",
     'duplicate_body': 'observed=1 AND digest IN (SELECT digest FROM pages WHERE observed=1 GROUP BY digest HAVING count(*)>1)',
 }
 
@@ -56,9 +63,11 @@ def relation(source,href,base_seen):
 class Metadata(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.head=False; self.base=False; self.directives=set(); self.links=[]
+        self.head=False; self.base=False; self.directives=set(); self.links=[]; self.template_depth=0
 
     def handle_starttag(self,tag,attrs):
+        if tag=='template': self.template_depth+=1
+        if self.template_depth: return
         a={k:v or '' for k,v in attrs}
         if tag=='head': self.head=True
         if tag=='body': self.head=False
@@ -72,6 +81,9 @@ class Metadata(HTMLParser):
             if 'alternate' in rel and 'hreflang' in a: self.links.append(('alternate',a['hreflang'].strip().lower(),a.get('href','')))
 
     def handle_endtag(self,tag):
+        if self.template_depth:
+            if tag=='template': self.template_depth-=1
+            return
         if tag=='head': self.head=False
 
 
@@ -104,6 +116,19 @@ def parse(raw):
     return (source,status,int(observed),digest,int(noindex),int(yesindex),int(unknown),sum(r[1]=='canonical' for r in rows),int(m.base)),rows
 
 
+def cycle_members(edges):
+    """Functional graph: return only multi-node cycle members, not incoming tails."""
+    done=set(); cycles=set()
+    for start in edges:
+        trail={}; node=start
+        while node in edges and node not in done and node not in trail:
+            trail[node]=len(trail); node=edges[node]
+        if node in trail:
+            cycles.update(p for p,i in trail.items() if i>=trail[node])
+        done.update(trail)
+    return cycles
+
+
 def analyze(source,target):
     start=time.perf_counter(); target=Path(target); fingerprint=hashlib.sha256(); count=edges=total=0
     with target.open('xb'): pass
@@ -111,7 +136,8 @@ def analyze(source,target):
         with closing(sqlite3.connect(target)) as db, Path(source).open('rb') as stream:
             db.executescript('''CREATE TABLE pages(url TEXT PRIMARY KEY,status INTEGER,observed INTEGER,digest TEXT,noindex INTEGER,yesindex INTEGER,header_unknown INTEGER,canonical_count INTEGER,base_seen INTEGER);
             CREATE TABLE relations(source TEXT,kind TEXT,label TEXT,target TEXT,external INTEGER,label_valid INTEGER);
-            CREATE TABLE summary(report TEXT); PRAGMA user_version=1;''')
+            CREATE TABLE canonical_cycles(url TEXT PRIMARY KEY);
+            CREATE TABLE summary(report TEXT); PRAGMA user_version=2;''')
             origin=None
             with db:
                 while raw:=stream.readline(MAX_LINE+1):
@@ -128,8 +154,10 @@ def analyze(source,target):
                 if not count: raise ValueError('Empty observations')
                 db.execute('CREATE INDEX relation_source ON relations(source,kind,target)')
                 db.execute('CREATE INDEX page_digest ON pages(digest)')
+                graph=dict(db.execute("SELECT r.source,r.target FROM relations r JOIN pages p ON p.url=r.source JOIN pages t ON t.url=r.target WHERE r.kind='canonical' AND p.canonical_count=1 AND p.observed=1 AND t.observed=1 AND r.external=0 AND r.target<>r.source"))
+                db.executemany('INSERT INTO canonical_cycles VALUES(?)',((url,) for url in sorted(cycle_members(graph))))
                 checks={k:{'pages':db.execute('SELECT count(*) FROM pages WHERE '+v).fetchone()[0],'samples':[r[0] for r in db.execute('SELECT url FROM pages WHERE '+v+' ORDER BY url LIMIT 5')]} for k,v in RULES.items()}
-                report={'schema':'sirr-atlas/1','input_sha256':fingerprint.hexdigest(),'origin':origin,'pages':count,'html_observed':db.execute('SELECT sum(observed) FROM pages').fetchone()[0],'relations':edges,'checks':checks,'limitations':['Supplied single-origin HTTPS observations only; no network or completeness claim.','Explicit-head static cues only; no browser DOM, robots.txt, engine-specific directives or indexing verdict.','Scoped or unfamiliar X-Robots-Tag values are unknown; base href prevents relationship resolution.','Hreflang label syntax heuristic, not language registry validation. Return link means any supported reciprocal declaration, not full cluster validation.','Canonical hop is a review cue, not full cycle detection. Unobserved targets are not broken links. Exact body hashes only.']}
+                report={'schema':'sirr-atlas/2','input_sha256':fingerprint.hexdigest(),'origin':origin,'pages':count,'html_observed':db.execute('SELECT sum(observed) FROM pages').fetchone()[0],'relations':edges,'checks':checks,'limitations':['Supplied single-origin HTTPS observations only; no network or completeness claim.','Explicit-head static cues only; no browser DOM, robots.txt, engine-specific directives or indexing verdict.','Scoped or unfamiliar X-Robots-Tag values are unknown; base href prevents relationship resolution.','Hreflang label syntax heuristic, not language registry validation. Return link means any supported reciprocal declaration, not full cluster validation.','Cycles use only unique resolved same-origin canonicals between observed HTML pages, excluding self canonicals. Hreflang self-reference is a review cue; external targets are not verified. Unobserved targets are not broken links. Exact body hashes only.']}
                 db.execute('INSERT INTO summary VALUES(?)',(json.dumps(report,sort_keys=True),))
             if db.execute('PRAGMA integrity_check').fetchone()[0]!='ok': raise ValueError('Index integrity failed')
         return {**report,'elapsed_seconds':time.perf_counter()-start,'index_bytes':target.stat().st_size}
@@ -142,7 +170,7 @@ def query(index,rule,limit=100,after=''):
     p=Path(index)
     if p.is_symlink() or not p.is_file(): raise ValueError('Expected trusted local index')
     with closing(sqlite3.connect(p.resolve().as_uri()+'?mode=ro',uri=True)) as db:
-        if db.execute('PRAGMA user_version').fetchone()[0]!=1: raise ValueError('Unsupported index')
+        if db.execute('PRAGMA user_version').fetchone()[0]!=2: raise ValueError('Unsupported index')
         return [r[0] for r in db.execute('SELECT url FROM pages WHERE url>? AND ('+RULES[rule]+') ORDER BY url LIMIT ?',(after,limit))]
 
 
