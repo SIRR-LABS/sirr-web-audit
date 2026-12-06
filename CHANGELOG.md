@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.0
+
+- Add restricted offline wheel inspection with SHA-256 pinning, RECORD verification, archive safety checks, metadata and console-script inventory, and reproducibility comparison.
+- Add incomplete-composition CycloneDX 1.6 export for the wheel component and declared requirements; no dependency resolution or vulnerability audit.
+- All 353 local tests passed (21 new). Two controlled 74,114-byte wheel builds matched byte for byte; 27 entries inspected, 21 installed CLI help checks and installed inspector invocation passed. No new dependencies, workflows, production changes or formal release publication.
+
 ## 0.21.0
 
 - Add optional Ed25519 detached manifest authentication, encrypted private PEM loading, independent public-key verification, exclusive signature output and separate quality-gate reporting.
