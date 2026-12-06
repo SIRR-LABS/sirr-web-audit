@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sirr-web-audit"
-version = "0.25.0"
+version = "0.26.0"
 description = "Local-first website intelligence and evidence toolkit by SIRR LABS"
 readme = {text = "Development build: authorized website inspection, offline evidence and URL work planning. See the repository README for usage and limitations.", content-type = "text/plain"}
 requires-python = ">=3.10"
@@ -45,6 +45,7 @@ sirr-trust = "sirr_trust:main"
 sirr-release = "sirr_release:main"
 sirr-benchmark = "sirr_benchmark:main"
 sirr-intelligence-pro = "sirr_intelligence_pro:main"
+sirr-observatory = "sirr_observatory:main"
 
 [tool.setuptools]
-py-modules = ["sirr_web_audit", "sirr_evidence", "sirr_intelligence", "sirr_terminal", "sirr_sentinel", "sirr_analytics", "sirr_diagnostics", "sirr_discovery", "sirr_crawl", "sirr_semantics", "sirr_render", "sirr_frontier", "sirr_engine", "sirr_schema", "sirr_render_pro", "sirr_performance", "sirr_accessibility", "sirr_correlation", "sirr_command", "sirr_trust", "sirr_release", "sirr_benchmark", "sirr_intelligence_pro"]
+py-modules = ["sirr_web_audit", "sirr_evidence", "sirr_intelligence", "sirr_terminal", "sirr_sentinel", "sirr_analytics", "sirr_diagnostics", "sirr_discovery", "sirr_crawl", "sirr_semantics", "sirr_render", "sirr_frontier", "sirr_engine", "sirr_schema", "sirr_render_pro", "sirr_performance", "sirr_accessibility", "sirr_correlation", "sirr_command", "sirr_trust", "sirr_release", "sirr_benchmark", "sirr_intelligence_pro", "sirr_observatory"]
