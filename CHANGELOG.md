@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.0
+
+- Add offline raw versus rendered HTML snapshot comparison for metadata, headings, canonical references, literal JSON-LD, text/HTML fingerprints and supported internal link changes.
+- Distinguish changed, unchanged and unknown observations; retain input fingerprints and existing resource budgets.
+- Add 16 tests; complete 173-test offline suite passed on Linux/Python 3.13.5. Separately validate comparison using a trusted local Chromium synthetic fixture in an offline browser context.
+- No automated browser acquisition, live navigation, new runtime dependencies, workflow or production changes.
+
 ## 0.11.0
 
 - Add offline per-page metadata, heading structure, language declaration and normalized duplicate metadata observations over discovery snapshots.
