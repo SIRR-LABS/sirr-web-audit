@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.22.0 — offline release engineering development build**
+**Version 0.23.0 — bounded synthetic benchmark development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -592,6 +592,23 @@ python -m pip wheel --no-build-isolation --no-deps --no-index --wheel-dir /path/
 ```
 
 Local verification: all 353 tests passed (21 new) on Linux/Python 3.13.5 with the existing cryptography dependency. Two clean local wheel builds with setuptools 82.0.1 produced identical 74,114-byte archives (SHA-256 721f26b42483b9eac476634d0f761ff536f4864c4331b5a1bef9e1184782b67e). The inspector checked 27 entries, 21 modules and 21 console scripts. The base wheel installed in a clean environment; all 21 CLI help checks and an installed inspector invocation passed. Local artifact inventory, comparison and build-input manifest were generated. No cross-platform or independently authenticated build provenance, vulnerability audit, complete SBOM, formal release/tag or registry publication is claimed. No additional runtime dependency, network expansion or production change.
+
+
+## SIRR BENCHMARK — bounded synthetic scalability experiments
+
+Version 0.23.0 adds an offline benchmark command with deterministic synthetic fixtures, repeat-run wall-clock and process CPU timings, optional separate tracemalloc trials, and a caller-supplied median regression policy. It never fetches URLs. The frontier workload creates a fresh temporary SQLite database, enqueues up to 100,000 distinct synthetic URLs with deliberate duplicate inputs, and allocates them through up to eight local worker threads. Exact membership, uniqueness and final leased-state counts are checked. It does not fetch, settle or replay claims. The correlation workload generates up to 250 linked synthetic HTML pages, runs the core integrated offline analysis, verifies expected scope/coverage/findings and fingerprints the report.
+
+```sh
+sirr-benchmark run frontier --size 100000 --workers 4 --repeats 3 --output frontier.json
+sirr-benchmark run correlation --size 250 --repeats 3 --trace-memory --output correlation.json
+sirr-benchmark compare current.json baseline.json --max-increase-pct 20 --output comparison.json
+```
+
+Each run uses one to five repeats. The optional memory trial is separate from timing trials and measures traced Python allocations, not total RSS or SQLite native allocations. The wall/CPU duration includes fixture preparation and correctness checks. Comparison recomputes medians from supplied timings and requires identical configuration, environment labels and result fingerprints, with at least three repeats. A mismatch is unknown, not a passing gate. Changes in report format or fingerprint may prevent comparison. Matching labels do not establish identical hardware, storage or load. Exit codes: 0 pass/report completed, 1 regression, 3 unknown, 2 input/operation error. Existing outputs are never overwritten; failed operations can leave incomplete output files.
+
+Measured locally on Linux/Python 3.13.5, SQLite 3.46.1: three 100,000-URL trials with four worker threads each had zero duplicate claims and identical membership, with median end-to-end wall time 2.896888 s (median enqueue 1.706673 s, claim 1.132707 s). Three 10,000-URL trials had median 0.313921 s; separate traced peak 2,735,193 bytes. Three 250-page correlation trials had median 0.088248 s; separate traced peak 1,469,695 bytes. No network requests, live crawling throughput, competitor benchmark, hard process resource bound, settlement stress or independent hardware replication is claimed.
+
+All 369 local tests passed, including 16 new benchmark tests. Two controlled offline wheel builds with fixed SOURCE_DATE_EPOCH produced byte-identical 77,461-byte archives (SHA-256 1f781e9eba65cdd7f5eab8f6d862ab69ba0cf5b4585bd1b8a663cb8e1d81e191). Clean base installation passed all 22 CLI help checks plus an installed benchmark and wheel inspection. No added runtime dependencies or production changes.
 
 
 ## Testing
