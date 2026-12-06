@@ -1,6 +1,6 @@
 # SIRR WEB AUDIT
 
-**Version 0.17.0 — offline performance regression development build**
+**Version 0.18.0 — offline accessibility regression development build**
 
 A lightweight, read-only public website inspection tool by [SIRR LABS](https://sirr.network/). It uses the Python standard library, requires no API credentials, and produces local JSON or self-contained HTML reports. This is independently written code, not a copy of any private SIRR LABS production system.
 
@@ -487,6 +487,22 @@ Supported direct metrics: ttfb_ms, fcp_ms, lcp_ms, inp_ms, cls, load_ms, fixture
 A budget requires all runs to supply the relevant metric and meet the minimum run count. Baseline comparison additionally requires matching normalized root and exact capture profile labels. Matching labels are not proof of identical test conditions. Unknown measurements never pass a required check. A failed check takes precedence over unknown; exit codes are 0 for pass, 1 for fail, 3 for unknown, 2 for execution/input error. Bounds: 30 runs per input, 2,000 supplied resource records per input, 8 MB canonical JSON limit. Output is exclusive-create. Input and policy fingerprints establish consistency, not authenticity. The engine does not independently calculate or verify Core Web Vitals, field performance, statistical significance, or search ranking. The browser timing experiment was separate from the distributed analyzer.
 
 Local verification on Linux/Python 3.13.5: 255 offline tests passed (19 new). In a separate trusted self-contained offline Chromium 144.0.7559.96 experiment, using five runs per condition and fresh browser contexts, deliberately introducing a longer busy loop increased the measured median script duration from 5 ms to 25 ms. The 40 ms absolute budget passed and the 10 ms increase budget failed (observed 20 ms increase). This demonstrates regression gate behavior, not real-world website speed or Core Web Vitals. The fixture used explicit unsandboxed local Chromium execution with request interception and offline emulation, not an OS security sandbox. No untrusted content or live navigation. The base wheel installed in a clean local virtual environment and all 16 CLI help checks passed. Live measurements, automated field metrics, cross-platform execution and independent security review remain outstanding.
+
+
+## SIRR ACCESSIBILITY — static observations and count regression gates
+
+Version 0.18.0 analyzes supplied discovery-compatible HTML snapshots without network access or browser execution. Eleven WCAG-oriented review cues cover missing image naming attributes, document language/title, heading gaps, control/link naming cues, ambiguous or unresolved selected ARIA ID references, duplicate IDs, positive tabindex, main landmarks and iframe titles. Findings include rule IDs, related WCAG criteria, guidance and source line/column where available. See [WCAG 2.2](https://www.w3.org/TR/WCAG22/).
+
+```sh
+sirr-accessibility snapshot.json --output accessibility.json
+sirr-accessibility current.json --baseline baseline.json --output regression.json
+```
+
+The parser uses approximate HTML nesting, explicit hidden/aria-hidden attributes, and simple naming cues, not the HTML5 parsing or browser accessible-name algorithms. A present naming cue is not proof of a meaningful accessible name. Duplicate IDs, absent main landmarks, heading gaps and positive tabindex are review observations, not automatic WCAG violations. CSS visibility, contrast, keyboard behavior, screen-reader output, dynamic interactions and manual evaluation are not assessed. No conformance or certification claim is made.
+
+Regression comparison requires matching normalized roots and URL sets, and compares finding counts per rule and page. Increases fail the gate; missing observations produce unknown unless another comparable page already fails. Equal counts can conceal replaced issues. A pass means only that no measured rule count increased on the compared snapshots. Exit codes: 0 = report completed or comparison passed, 1 = regression, 3 = unknown comparison, 2 = input/output error. Existing output files are never overwritten. Bounds include 8 MB canonical input, existing discovery limits, 20,000 element observations per manifest and a parser stack limit of 128. Input and HTML SHA-256 fingerprints establish consistency rather than authenticated provenance.
+
+All 276 offline tests passed on Linux/Python 3.13.5, including 21 new tests. A separate synthetic comparison introduced five review findings from a baseline with zero findings and correctly failed the regression gate. The base wheel installed in a clean local environment and all 17 CLI help checks passed. No additional dependencies or network access. Browser-level accessibility tree acquisition, full WCAG evaluation, cross-platform testing and independent security assessment remain outstanding.
 
 
 ## Testing
