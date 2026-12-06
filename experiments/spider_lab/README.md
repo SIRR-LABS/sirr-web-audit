@@ -50,3 +50,20 @@ python network_lab.py --pages 500 --workers 8 --rate 500 --no-reuse --database n
 Local Linux/Python 3.13.5/SQLite 3.46.1 results: all nine new network integration tests passed (1.089 s). A single 10,000-page trial completed in 25.624359877 seconds, including 10,001 successful HTTP GETs over eight TLS connections, zero duplicate page requests, all 10,000 body and title checks passed, and minimum observed admission gap 0.002016003 seconds. Reopened database read-only; SQLite integrity_check returned ok, all 10,000 page hashes and bodies matched again, and all 10,001 request records were observed. Database file 4,096,000 bytes. One matched 500-page comparison at the same worker/rate settings: reuse 8 TLS connections in 1.263869162 s; no reuse 501 TLS connections in 1.459329410 s. These are single controlled trials, not general throughput benchmarks. Untrusted certificate rejection, shared pacing, 503 backpressure, redirect refusal, scope and input limits were tested.
 
 No public HTTPS crawling, public DNS/IP pinning, general robots policy parser, adaptive concurrency, strict end-to-end deadline or restart/recovery is implemented in this lab. The packaged crawler and its 25-request cap are unchanged. The full v0.26 regression gate remains outstanding. This draft is not production-ready.
+
+
+## Phase III — checkpointable 100,000-page loopback HTTPS experiment
+
+The ultra_lab.py experiment shares the generated loopback HTTPS fixture and verified TLS clients. It adds a persistent job state, a session journal, an indexed frontier, clean pause/resume and streaming stored-response verification. Limits: 100,000 generated pages, 16 workers, 2,000 admissions per second, 64 MB stored response payload budget, bounded batches. The admission limit applies only to this controlled local fixture, not public websites. Each session generates a fresh ephemeral server and temporary TLS certificate, with a fresh exact fixture robots check. A running or uncertain reserved state is refused rather than automatically replayed. This is clean checkpoint recovery, not recovery of an interrupted in-flight network operation.
+
+```sh
+python -m unittest -v test_ultra_lab
+python ultra_lab.py ultra.db init --pages 100000
+python ultra_lab.py ultra.db run --workers 16 --rate 2000 --step 25000
+# Repeat the run command three more times against the same database.
+python ultra_lab.py ultra.db verify
+```
+
+Four successive sessions downloaded 25,000 pages each. Reported session durations were 19.122467, 18.752051, 18.670532 and 19.501769 seconds (76.046819 seconds combined, excluding pauses between invocations). Server request counts matched session reservations exactly in all four sessions: 100,000 page GETs plus four robots GETs, zero duplicate page requests, 64 successful TLS connections total. The final read-only database verification confirmed 100,000 observed pages, zero invalid bodies, 21,866,647 stored response bytes matching the job counter, and SQLite integrity_check ok. Five new tests passed, covering clean resume, simulated uncertain state refusal, 503 handling, digest tampering and bounds.
+
+A response delivery timeout interrupted the preceding assistant turn after the third completed session. The saved database was reopened and the fourth session completed, without repeating the earlier 75,000 page downloads. These are single-job controlled results, not public-web speed or a competitor comparison. Generated fixture metadata and counters still occupy memory; only stored-response verification streams rows. No adaptive concurrency, actual process-kill recovery experiment, arbitrary-target HTTPS support, public DNS/IP pinning, general robots parser, strict total deadline or production integration is claimed. The packaged 25-request public crawler and protected main branch remain unchanged. Full v0.26 regression verification remains pending.
