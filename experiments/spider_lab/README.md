@@ -32,3 +32,21 @@ These are measurements of a generated local site with a 2 ms handler delay and s
 ## Integration gate
 
 The existing production-facing collector and its 25-request cap remain unchanged. This lab lives outside the packaged modules and default offline unit-test directory. The v0.26 OBSERVATORY draft still requires a complete 414-test regression run. Before production-facing crawler changes, complete that gate and separately review authenticated TLS, public DNS/IP pinning, shared per-origin scheduling, robots policy, backpressure, streaming resource limits, recovery and comparative test design.
+
+
+## Phase II — verified loopback HTTPS and 10,000-page trial
+
+The independent network_lab.py experiment uses an ephemeral loopback HTTPS fixture with an IP-address SAN in a temporary self-signed certificate. The client explicitly trusts that certificate, retains hostname verification, and requires TLS 1.2 or newer. Requires the local OpenSSL executable for fixture certificate generation; no new packaged dependency. The generated private key remains in a temporary directory and is not published. The lab uses up to eight thread-local persistent HTTP/1.1 connections and a shared monotonic admission pacer (1–500 admissions per second). This admission spacing is not a guarantee of wire-arrival spacing. No arbitrary target is accepted. The 500/s ceiling is strictly for this generated loopback fixture, not a recommended public-site rate.
+
+Run from this directory with fresh paths:
+
+```sh
+python -m unittest -v test_network_lab
+python network_lab.py --pages 10000 --workers 8 --rate 500 --database tls.db --output tls.json
+python network_lab.py --pages 500 --workers 8 --rate 500 --database reuse.db --output reuse.json
+python network_lab.py --pages 500 --workers 8 --rate 500 --no-reuse --database no-reuse.db --output no-reuse.json
+```
+
+Local Linux/Python 3.13.5/SQLite 3.46.1 results: all nine new network integration tests passed (1.089 s). A single 10,000-page trial completed in 25.624359877 seconds, including 10,001 successful HTTP GETs over eight TLS connections, zero duplicate page requests, all 10,000 body and title checks passed, and minimum observed admission gap 0.002016003 seconds. Reopened database read-only; SQLite integrity_check returned ok, all 10,000 page hashes and bodies matched again, and all 10,001 request records were observed. Database file 4,096,000 bytes. One matched 500-page comparison at the same worker/rate settings: reuse 8 TLS connections in 1.263869162 s; no reuse 501 TLS connections in 1.459329410 s. These are single controlled trials, not general throughput benchmarks. Untrusted certificate rejection, shared pacing, 503 backpressure, redirect refusal, scope and input limits were tested.
+
+No public HTTPS crawling, public DNS/IP pinning, general robots policy parser, adaptive concurrency, strict end-to-end deadline or restart/recovery is implemented in this lab. The packaged crawler and its 25-request cap are unchanged. The full v0.26 regression gate remains outstanding. This draft is not production-ready.
