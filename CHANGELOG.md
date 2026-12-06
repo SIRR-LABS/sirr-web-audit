@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0
+
+- Add eleven bounded static HTML accessibility review cues with WCAG-related references, source positions, evidence fingerprints and per-page count regression gates.
+- Add 21 tests; complete 276-test offline suite passed on Linux/Python 3.13.5. Synthetic comparison detected five new findings and failed the gate. No browser accessibility-tree or compliance claims.
+- Build and install v0.18.0 wheel locally; verify 17 CLI help commands. No additional dependencies, network expansion, workflows or production changes.
+
 ## 0.17.0
 
 - Add repeat-run performance summaries, supplied resource observations, median budgets and baseline regression gates with explicit unknown states and capture-profile matching.
