@@ -12,12 +12,12 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "sirr-workstation"
-version = "0.1.0"
+version = "0.2.0"
 description = "Experimental offline SIRR evidence workstation"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["sirr-web-audit==0.26.0"]
+dependencies = ["sirr-web-audit==0.27.0"]
 [project.scripts]
 sirr-workstation = "sirr_workstation.workstation_cli:main"
 [tool.setuptools]
