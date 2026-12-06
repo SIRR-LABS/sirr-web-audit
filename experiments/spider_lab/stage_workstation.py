@@ -6,13 +6,13 @@ from pathlib import Path
 import re
 
 MODULES = ('atlas_lab','center_lab','fortress_lab','integration_lab','network_lab','nexus_lab',
-           'render_delta','spider_lab','titan_lab','ultra_lab','workstation_cli')
+           'render_delta','spider_lab','titan_lab','ultra_lab','visibility_lab','workstation_cli')
 METADATA = '''[build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "sirr-workstation"
-version = "0.2.1"
+version = "0.2.2"
 description = "Experimental offline SIRR evidence workstation"
 requires-python = ">=3.10"
 license = "MIT"
