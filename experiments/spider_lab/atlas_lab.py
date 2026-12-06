@@ -24,13 +24,13 @@ RULES={
     'canonical_multiple': 'canonical_count>1',
     'canonical_unsupported': "EXISTS (SELECT 1 FROM relations r WHERE r.source=pages.url AND r.kind='canonical' AND r.target IS NULL)",
     'canonical_external': "EXISTS (SELECT 1 FROM relations r WHERE r.source=pages.url AND r.kind='canonical' AND r.external=1)",
-    'canonical_unobserved': "EXISTS (SELECT 1 FROM relations r LEFT JOIN pages t ON t.url=r.target WHERE r.source=pages.url AND r.kind='canonical' AND r.external=0 AND r.target IS NOT NULL AND t.url IS NULL)",
+    'canonical_unobserved': "EXISTS (SELECT 1 FROM relations r LEFT JOIN pages t ON t.url=r.target WHERE r.source=pages.url AND r.kind='canonical' AND r.external=0 AND r.target IS NOT NULL AND (t.url IS NULL OR t.status IS NULL))",
     'canonical_non_success': "EXISTS (SELECT 1 FROM relations r JOIN pages t ON t.url=r.target WHERE r.source=pages.url AND r.kind='canonical' AND t.status NOT BETWEEN 200 AND 299)",
     'canonical_noindex': "EXISTS (SELECT 1 FROM relations r JOIN pages t ON t.url=r.target WHERE r.source=pages.url AND r.kind='canonical' AND t.noindex=1)",
     'canonical_hop': "canonical_count=1 AND EXISTS (SELECT 1 FROM relations r JOIN pages t ON t.url=r.target JOIN relations q ON q.source=t.url AND q.kind='canonical' WHERE r.source=pages.url AND r.kind='canonical' AND r.target<>r.source AND t.canonical_count=1 AND q.target<>t.url AND q.external=0)",
     'hreflang_unsupported': "EXISTS (SELECT 1 FROM relations r WHERE r.source=pages.url AND r.kind='alternate' AND (r.target IS NULL OR r.label_valid=0))",
     'hreflang_conflicting_label': "EXISTS (SELECT 1 FROM relations r WHERE r.source=pages.url AND r.kind='alternate' AND r.label_valid=1 AND r.target IS NOT NULL GROUP BY r.label HAVING count(DISTINCT r.target)>1)",
-    'hreflang_unobserved': "EXISTS (SELECT 1 FROM relations r LEFT JOIN pages t ON t.url=r.target WHERE r.source=pages.url AND r.kind='alternate' AND r.external=0 AND r.target IS NOT NULL AND t.url IS NULL)",
+    'hreflang_unobserved': "EXISTS (SELECT 1 FROM relations r LEFT JOIN pages t ON t.url=r.target WHERE r.source=pages.url AND r.kind='alternate' AND r.external=0 AND r.target IS NOT NULL AND (t.url IS NULL OR t.status IS NULL))",
     'hreflang_return_missing': "EXISTS (SELECT 1 FROM relations r JOIN pages t ON t.url=r.target WHERE r.source=pages.url AND r.kind='alternate' AND r.label_valid=1 AND t.observed=1 AND t.base_seen=0 AND r.target<>r.source AND NOT EXISTS (SELECT 1 FROM relations q WHERE q.source=t.url AND q.kind='alternate' AND q.target=r.source AND q.label_valid=1))",
     'duplicate_body': 'observed=1 AND digest IN (SELECT digest FROM pages WHERE observed=1 GROUP BY digest HAVING count(*)>1)',
 }
@@ -86,8 +86,8 @@ def parse(raw):
     x=json.loads(raw,object_pairs_hook=unique,parse_constant=bad)
     if not isinstance(x,dict) or not {'url','status'}<=x.keys() or x.keys()-{'url','status','html','x_robots_tag'}: raise ValueError('Invalid observation shape')
     source=url(x['url']); status=x['status']; body=x.get('html'); header=x.get('x_robots_tag','')
-    if type(status) is not int or not 100<=status<=599 or body is not None and not isinstance(body,str) or not isinstance(header,str): raise ValueError('Invalid observation fields')
-    observed=body is not None and 200<=status<=299
+    if (status is not None and (type(status) is not int or not 100<=status<=599)) or body is not None and not isinstance(body,str) or not isinstance(header,str): raise ValueError('Invalid observation fields')
+    observed=body is not None and status is not None and 200<=status<=299
     if body is not None and not observed: raise ValueError('HTML requires success status')
     m=Metadata(); digest=None
     if observed:
