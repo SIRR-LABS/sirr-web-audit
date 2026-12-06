@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0
+
+- Add repeat-run performance summaries, supplied resource observations, median budgets and baseline regression gates with explicit unknown states and capture-profile matching.
+- Add 19 tests; complete 255-test offline suite passed on Linux/Python 3.13.5. Separate trusted local Chromium timing fixture detected a deliberately introduced 20 ms median increase; no live navigation or Core Web Vitals collection.
+- Build/install v0.17.0 base wheel locally; verify 16 CLI help commands. No additional dependencies, network expansion, workflows or production changes.
+
 ## 0.16.0
 
 - Add opt-in trusted local Chromium fixture execution and DOM capture, integrated raw/render comparison, observed request interception, WebSocket mocking and explicit limits.
